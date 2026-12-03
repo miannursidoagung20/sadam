@@ -197,3 +197,45 @@ tr.clk{cursor:pointer}tr.clk:focus-visible{outline-offset:-2px}
   .bnav a.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--primary)}
   .bnav .pill-n{position:absolute;top:5px;left:calc(50% + 6px);min-width:16px;height:16px;line-height:16px;padding:0 4px;font-size:10px;border-radius:8px;background:var(--tunggak);color:#fff;text-align:center}
 }
+
+/* ===== v2.2: lebar halaman, Bayar/Pengeluaran di HP, mode gelap, kartu daftar ===== */
+:root{--accent:#1B4332}
+[data-theme=dark]{--accent:#6FCF97}
+.bayar-tabs button.on{color:var(--accent)}
+.grid>*{min-width:0}
+.g-exp{display:grid;grid-template-columns:minmax(300px,4fr) minmax(0,7fr);gap:16px;align-items:start}
+.riw-cards{display:none}
+.rc{display:flex;flex-direction:column;gap:6px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:12px}
+.rc.void{opacity:.6}
+.rc1,.rc4{display:flex;align-items:center;gap:8px}
+.rc1{justify-content:space-between}
+.rc4 b{font-size:16px}
+.rmt{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--batal-bg);color:var(--batal)}
+.opsi{border:1px solid var(--border);border-radius:10px;margin:12px 0}
+.opsi>summary{display:flex;align-items:center;gap:8px;padding:11px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;list-style:none}
+.opsi>summary::-webkit-details-marker{display:none}
+.opsi>summary::after{content:"▾";margin-left:auto}
+.opsi[open]>summary::after{content:"▴"}
+.opsi>*:not(summary){margin-left:12px;margin-right:12px}
+.opsi>*:last-child{margin-bottom:12px}
+.paybar{display:none}
+@media (max-width:1180px){
+  .g-main,.g-dash,.g-bot,.g-exp{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:1023px){
+  .hide-hp{display:none !important}
+  .seg{flex-direction:column;align-items:stretch}
+  .seg button{flex:none;width:100%}
+  .bnav a.on{color:var(--accent)}
+  .bnav a.on::before{background:var(--accent)}
+  #s-pembayaran .ph p,#s-pengeluaran .ph p{display:none}
+  #s-pembayaran .ph h1,#s-pengeluaran .ph h1{font-size:20px;line-height:26px}
+  .riw-table{display:none}
+  .riw-cards{display:flex;flex-direction:column;gap:10px;padding:4px 12px 12px}
+  .pay-save-orig{display:none}
+  .paybar.on{display:flex}
+  .paybar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:35;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--card);border-top:1px solid var(--border);box-shadow:0 -4px 14px rgba(0,0,0,.12)}
+  .paybar small{display:block;font-size:11px;color:var(--muted)}
+  .paybar b{font-size:18px}
+  .page{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+}

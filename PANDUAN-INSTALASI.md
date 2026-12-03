@@ -53,7 +53,7 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | 1 | Buka alamat GitHub Pages | layar masuk tampil (dengan foto latar bila sudah diatur) |
 | 2 | Klik **Cek koneksi server** | hijau, "sinkron", waktu respons tertera |
 | 3 | Login Super Admin | Dashboard tampil dengan data yang sama seperti di Blogger |
-| 4 | Dialog **Tampilan** | tertulis `SADaM v2.0 · server v2.0` |
+| 4 | Dialog **Tampilan** | tertulis `SADaM v2.2 · server v2.0` (versi tampilan boleh lebih baru dari server) |
 | 5 | Catat satu pembayaran uji → buka kwitansi | kwitansi tampil, nomor berurutan |
 | 6 | Cetak kwitansi | jendela cetak terbuka, tata letak sama |
 | 7 | Buka Laporan Bulanan | angka sama dengan di Blogger |
@@ -72,7 +72,8 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 ## Bagian E — Memperbarui di kemudian hari
 - **Frontend:** ganti berkas di folder → `git add .` → `git commit -m "update"` → `git push` → tunggu ±1 menit → **Ctrl+Shift+R** di peramban.
 - **Backend:** ganti isi `Kode.gs` → **Deploy → Manage deployments → ✏ (pada deployment "SADaM API v2.0") → Version: New version → Deploy**. Alamat `/exec` tidak berubah.
-- **Cek kecocokan:** dialog **Tampilan** menampilkan `SADaM vX · server vY`. Bila beda, muncul peringatan **"Pembaruan belum lengkap"** yang menyebut bagian mana yang perlu diperbarui.
+- **Pembaruan tampilan saja** (mis. berkas `index.html`, `css/style.css`, `js/app.js`) cukup dengan `git push`; **backend tidak perlu diganti**. Jangan menimpa `js/config.js` (berisi alamat server Anda).
+- **Cek kecocokan:** dialog **Tampilan** menampilkan `SADaM vX · server vY`. Peringatan **"Pembaruan belum lengkap"** hanya muncul bila backend **lebih lama** dari yang dibutuhkan tampilan (batas minimal ditulis di peringatan itu).
 
 ---
 ## Bagian F — Pemecahan masalah
@@ -86,6 +87,20 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | Fitur baru tidak muncul | cache peramban / Pages belum selesai | tunggu ±1 menit; **Ctrl+Shift+R** |
 | Diminta login ulang | alamat baru | normal, hanya sekali |
 | Foto latar tidak tampil | berbagi Drive diblokir akun Workspace | gunakan akun Google pribadi pemilik aplikasi |
+
+---
+## Bagian G — Memasang sebagai aplikasi (tanpa bilah alamat)
+Setelah dipasang, SADaM punya **ikon sendiri di layar utama** dan terbuka **layar penuh tanpa bilah alamat browser**.
+
+**Android (Chrome):** buka alamat situs → tombol **⋮** (kanan atas) → **Instal aplikasi** (atau **Tambahkan ke layar utama**) → **Instal**. Buka dari ikon **SADaM** di layar utama.
+**iPhone/iPad (Safari):** buka alamat situs → tombol **Bagikan** → **Tambah ke Layar Utama** → **Tambah**.
+
+Yang perlu diketahui:
+- Efeknya **hanya bila dibuka dari ikon**. Dibuka dari tab browser biasa, bilah alamat tetap ada.
+- Setiap perangkat memasangnya sendiri. Pembaruan lewat `git push` otomatis terlihat (aplikasi tidak menyimpan salinan lama).
+- Gerak/tombol **kembali** berpindah ke halaman SADaM sebelumnya, tidak langsung menutup aplikasi.
+- **Mengganti ikon:** timpa berkas di folder `icons` (`icon-192.png`, `icon-512.png`, `maskable-512.png` untuk Android; `apple-touch-icon.png` 180×180 untuk iPhone) dengan gambar persegi berukuran sama, lalu `git push`. Ikon yang sudah terpasang di HP berubah setelah aplikasi dihapus dan dipasang ulang.
+- Nama di bawah ikon adalah **SADaM** (diatur di `manifest.webmanifest`).
 
 ---
 ## Catatan keamanan

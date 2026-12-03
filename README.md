@@ -9,6 +9,9 @@ css/style.css       gaya
 js/config.js        ← ISI alamat Web App GAS di sini (GAS_URL)
 js/api.js           lapisan komunikasi ke GAS (fetch, galat, cek koneksi)
 js/app.js           logika aplikasi
+manifest.webmanifest  nama & ikon aplikasi terpasang (PWA)
+sw.js               layanan minimal (tanpa simpanan) agar dapat dipasang
+icons/              ikon 192, 512, maskable 512, apple-touch 180
 .nojekyll           menonaktifkan pemrosesan Jekyll di GitHub Pages
 PANDUAN-INSTALASI.md
 ```
