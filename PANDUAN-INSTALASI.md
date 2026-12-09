@@ -53,7 +53,7 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | 1 | Buka alamat GitHub Pages | layar masuk tampil (dengan foto latar bila sudah diatur) |
 | 2 | Klik **Cek koneksi server** | hijau, "sinkron", waktu respons tertera |
 | 3 | Login Super Admin | Dashboard tampil dengan data yang sama seperti di Blogger |
-| 4 | Dialog **Tampilan** | tertulis `SADaM v2.2 · server v2.0` (versi tampilan boleh lebih baru dari server) |
+| 4 | Dialog **Tampilan** | tertulis `SADaM v2.3 · server v2.0` (versi tampilan boleh lebih baru dari server) |
 | 5 | Catat satu pembayaran uji → buka kwitansi | kwitansi tampil, nomor berurutan |
 | 6 | Cetak kwitansi | jendela cetak terbuka, tata letak sama |
 | 7 | Buka Laporan Bulanan | angka sama dengan di Blogger |
@@ -99,7 +99,8 @@ Yang perlu diketahui:
 - Efeknya **hanya bila dibuka dari ikon**. Dibuka dari tab browser biasa, bilah alamat tetap ada.
 - Setiap perangkat memasangnya sendiri. Pembaruan lewat `git push` otomatis terlihat (aplikasi tidak menyimpan salinan lama).
 - Gerak/tombol **kembali** berpindah ke halaman SADaM sebelumnya, tidak langsung menutup aplikasi.
-- **Mengganti ikon:** timpa berkas di folder `icons` (`icon-192.png`, `icon-512.png`, `maskable-512.png` untuk Android; `apple-touch-icon.png` 180×180 untuk iPhone) dengan gambar persegi berukuran sama, lalu `git push`. Ikon yang sudah terpasang di HP berubah setelah aplikasi dihapus dan dipasang ulang.
+- **Bila "Instal aplikasi" tidak muncul / ikon tidak tampil:** buka **☰ → Tampilan & akun → Tentang aplikasi → Cek pemasangan aplikasi**. Aplikasi memeriksa sendiri manifest, setiap ikon (ada/tidak, **persegi atau tidak**), HTTPS, dan layanan, lalu menyebut apa yang kurang. Penyebab paling umum: berkas baru (`manifest.webmanifest`, `sw.js`, folder `icons`) belum ikut di-`git push`, atau ikon **tidak persegi** (Chrome menolak ikon seperti itu).
+- **Mengganti ikon:** timpa berkas di folder `icons` (`icon-192.png`, `icon-512.png`, `maskable-512.png` untuk Android; `apple-touch-icon.png` 180×180 untuk iPhone) dengan gambar **persegi** berukuran sama (192×192, 512×512, 180×180 — gambar lebar seperti 1200×1080 akan ditolak), lalu `git push`. Ikon yang sudah terpasang di HP berubah setelah aplikasi dihapus dan dipasang ulang.
 - Nama di bawah ikon adalah **SADaM** (diatur di `manifest.webmanifest`).
 
 ---

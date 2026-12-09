@@ -20,7 +20,7 @@ const bulanLbl = ym => { const t = ym.split('-'); return BLN[Number(t[1]) - 1] +
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 /** id acak (kepala acak, ekor waktu): aman dari tabrakan walau data dibuat berurutan dengan cepat */
 /** Versi berkas tampilan (JavaScript.html). Harus sama dengan APP_VERSI di Kode.gs. */
-const APP_VERSI = '2.2';   // versi tampilan (frontend)
+const APP_VERSI = '2.3';   // versi tampilan (frontend)
 const API_MIN = '2.0';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
 const uuid = () => 'x' + (Math.random().toString(36) + '00000000').slice(2, 10) + Date.now().toString(36).slice(-4);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -177,7 +177,7 @@ function openTentang() {
   const c = S.cfg, nm = kreditNama(), logo = c.logoApp ? '<img src="' + esc(c.logoApp) + '" alt="Logo" style="width:56px;height:56px;border-radius:12px;object-fit:contain">' : '<i class="bi bi-mortarboard-fill" style="font-size:34px;color:var(--primary)"></i>';
   openModal('Tentang aplikasi', '<div style="text-align:center">' + logo + '<h3 style="margin:8px 0 0">' + esc(c.appName || 'SADaM') + ' <span class="muted" style="font-weight:400">v' + esc(APP_VERSI) + '</span></h3><div class="muted sm" style="margin-top:2px">' + esc(c.appSub || '') + '</div>' + (c.namaMadrasah ? '<div class="sm" style="margin-top:6px">' + esc(c.namaMadrasah) + '</div>' : '') +
     (kreditOn('kreditTentang') ? '<div style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px"><div class="muted sm">' + esc(kreditKata()) + '</div><div style="font-size:16px;font-weight:600;margin-top:2px">' + esc(nm) + '</div></div>' : '') +
-    '<div class="muted sm" style="margin-top:14px">Server v' + esc(S.versiServer || 'lama') + '</div></div>', '<button class="btn pri" onclick="closeModal()">Tutup</button>');
+    '<div class="muted sm" style="margin-top:14px">Server v' + esc(S.versiServer || 'lama') + '</div></div>', '<button class="btn" onclick="closeModal();cekPwa()"><i class="bi bi-phone"></i>Cek pemasangan aplikasi</button><button class="btn pri" onclick="closeModal()">Tutup</button>');
 }
 /** kartu pengaturan di Pengguna & Sistem › Tampilan & Merek */
 function kreditCard() {
@@ -331,6 +331,34 @@ function cekVersi() {
   openModal('Pembaruan belum lengkap', '<div class="note" style="background:var(--sebagian-bg);align-items:flex-start"><i class="bi bi-exclamation-triangle"></i><span>Versi <b>backend</b> (Apps Script): <b>' + esc(S.versiServer ? 'v' + S.versiServer : 'lama') + '</b>. Frontend ini (<b>v' + esc(APP_VERSI) + '</b>) membutuhkan backend minimal <b>v' + esc(API_MIN) + '</b>, sehingga sebagian fitur bisa tidak muncul atau gagal.</span></div><ol class="sm" style="padding-left:18px;margin:10px 0 0"><li>Buka proyek <b>Apps Script</b>, ganti seluruh isi <b>Kode.gs</b> dengan berkas terbaru.</li><li><b>Deploy → Manage deployments → ✏ → Version: New version → Deploy</b> (alamat /exec tidak berubah).</li><li>Muat ulang halaman ini (<b>Ctrl+Shift+R</b>).</li></ol>', '<button class="btn pri" onclick="closeModal()">Mengerti</button>');
 }
 /** Layar "Cek koneksi server" (di bawah formulir login): ping ke backend + penjelasan bila gagal (alamat salah, akses bukan Anyone, offline, dll.). */
+/** Periksa syarat pemasangan aplikasi (PWA) langsung dari situs ini, dan jelaskan bila ada yang gagal */
+const dimIkon = u => new Promise(res => { const im = new Image(); im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => res(null); im.src = u + (u.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(); });
+async function cekPwa() {
+  openModal('Cek pemasangan aplikasi', '<div id="pwaBody" class="sm">Memeriksa…</div>', '<button class="btn" onclick="cekPwa()"><i class="bi bi-arrow-repeat"></i>Periksa lagi</button><button class="btn pri" onclick="closeModal()">Tutup</button>');
+  const R = [], add = (ok, judul, ket) => R.push({ ok: ok, judul: judul, ket: ket || '' });
+  add(location.protocol === 'https:', 'Alamat memakai HTTPS', location.protocol === 'https:' ? '' : 'Aplikasi hanya dapat dipasang dari alamat https://');
+  add(!!document.querySelector('link[rel="manifest"]'), 'index.html menautkan manifest', 'Jika gagal: berkas index.html di GitHub belum yang terbaru.');
+  let man = null; const base = new URL('manifest.webmanifest', location.href);
+  try { const r = await bacaSitus(base.href); if (!r.ok) add(false, 'Berkas manifest.webmanifest', 'Tidak ditemukan (kode ' + r.status + '). Berkas itu belum ada di GitHub: salin dari ZIP pembaruan, lalu jalankan git add . / git commit / git push.'); else { man = await r.json(); add(true, 'Berkas manifest.webmanifest terbaca', esc(man.short_name || man.name || '')); } } catch (e) { add(false, 'Berkas manifest.webmanifest', 'Tidak dapat dibaca atau isinya rusak.'); }
+  if (man) {
+    add(!!(man.name || man.short_name), 'Nama aplikasi', esc(man.short_name || man.name || 'kosong'));
+    add(['standalone', 'fullscreen', 'minimal-ui'].includes(man.display), 'Mode tampilan', esc(man.display || 'kosong'));
+    add(!!man.start_url, 'start_url', esc(man.start_url || 'kosong'));
+    let a192 = false, a512 = false;
+    for (const ic of (man.icons || [])) {
+      const d = await dimIkon(new URL(ic.src, base).href), nm = esc(ic.src);
+      if (!d) { add(false, 'Ikon ' + nm, 'Tidak dapat dimuat: berkas tidak ada di GitHub atau bukan gambar PNG yang valid.'); continue; }
+      const persegi = d.w === d.h; add(persegi, 'Ikon ' + nm + ' (' + d.w + '×' + d.h + ')', persegi ? '' : 'BUKAN persegi — Chrome menolak ikon seperti ini. Gunakan gambar persegi (mis. 512×512).');
+      if (persegi && /any/.test(ic.purpose || 'any')) { if (d.w >= 192) a192 = true; if (d.w >= 512) a512 = true; }
+    }
+    add(a192, 'Ada ikon persegi ≥192 px (jenis "any")', a192 ? '' : 'Dibutuhkan ikon persegi 192×192.');
+    add(a512, 'Ada ikon persegi ≥512 px (jenis "any")', a512 ? '' : 'Dibutuhkan ikon persegi 512×512.');
+  }
+  let reg = null; try { reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); } catch (e) { }
+  add(!!reg, 'Layanan (service worker) terdaftar', reg ? '' : 'Belum terdaftar: muat ulang halaman sekali, atau berkas sw.js belum ada di GitHub.');
+  const mandiri = typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches, gagal = R.filter(x => !x.ok), e = $('pwaBody'); if (!e) return;
+  e.innerHTML = '<div class="note" style="background:var(--' + (gagal.length ? 'tunggak' : 'lunas') + '-bg);align-items:flex-start"><i class="bi bi-' + (gagal.length ? 'x-octagon' : 'check-circle-fill') + '"></i><span>' + (gagal.length ? '<b>' + gagal.length + ' syarat belum terpenuhi.</b> Perbaiki yang bertanda ✗, lalu tekan <b>Periksa lagi</b>.' : '<b>Semua syarat pemasangan terpenuhi.</b> Bila "Instal aplikasi" belum muncul di menu ⋮, tutup Chrome sepenuhnya lalu buka lagi.') + (mandiri ? '<br>Saat ini dibuka sebagai aplikasi terpasang.' : '') + '</span></div><ul style="list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px">' + R.map(x => '<li><b style="color:var(--' + (x.ok ? 'lunas' : 'tunggak') + ')">' + (x.ok ? '✓' : '✗') + '</b> ' + x.judul + (x.ket ? '<div class="muted sm" style="margin-left:18px">' + x.ket + '</div>' : '') + '</li>').join('') + '</ul>';
+}
 /** Aplikasi terpasang (PWA): layanan minimal tanpa simpanan; tombol "kembali" berpindah ke halaman sebelumnya */
 function initPwa() {
   if ('serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });

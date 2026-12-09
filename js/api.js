@@ -26,3 +26,5 @@ function gasPost(action, args, timeoutMs) { return gasFetch(gasUrl(), { method: 
 function gasGet(action, timeoutMs) { return gasFetch(gasUrl() + '?action=' + encodeURIComponent(action), { method: 'GET' }, timeoutMs); }
 /** cek koneksi: {ms, versi, app} atau melempar GasError */
 async function gasPing() { const t0 = Date.now(), j = await gasGet('ping', 20000); if (!j || j.success !== true) throw new GasError('FORMAT', 'Server menjawab, tetapi bukan SADaM API. Periksa alamat Web App.'); return { ms: Date.now() - t0, versi: j.data && j.data.versi, app: j.data && j.data.app }; }
+/** baca berkas statis situs ini (mis. manifest) tanpa cache; dipakai diagnosis pemasangan aplikasi */
+function bacaSitus(url) { return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }); }
