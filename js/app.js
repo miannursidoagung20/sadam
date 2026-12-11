@@ -20,7 +20,7 @@ const bulanLbl = ym => { const t = ym.split('-'); return BLN[Number(t[1]) - 1] +
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 /** id acak (kepala acak, ekor waktu): aman dari tabrakan walau data dibuat berurutan dengan cepat */
 /** Versi berkas tampilan (JavaScript.html). Harus sama dengan APP_VERSI di Kode.gs. */
-const APP_VERSI = '2.4';   // versi tampilan (frontend)
+const APP_VERSI = '2.5';   // versi tampilan (frontend)
 const API_MIN = '2.0';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
 const uuid = () => 'x' + (Math.random().toString(36) + '00000000').slice(2, 10) + Date.now().toString(36).slice(-4);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -45,6 +45,7 @@ const NAV = [
   { id: 'tagihan', c: 'Tagihan', t: 'Tagihan & Tunggakan', i: 'bi-exclamation-circle', r: ['Super Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah'], badge: true },
   { id: 'pengingat', c: 'Pengingat', t: 'Pengingat (WA)', i: 'bi-chat-left-text', r: ['Super Admin', 'Bendahara'] },
   { id: 'rekap', c: 'Rekapan', t: 'Rekapan Pembayaran', i: 'bi-journal-check', r: ['Super Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah'] },
+  { id: 'bku', c: 'Buku Kas', t: 'Buku Kas Umum', i: 'bi-journal-text', r: ['Super Admin', 'Bendahara', 'Kepala Madrasah'] },
   { id: 'laporan', c: 'Laporan', t: 'Laporan Bulanan', i: 'bi-file-earmark-text', r: ['Super Admin', 'Bendahara', 'Kepala Madrasah'] },
   { g: 'ADMINISTRASI', sa: true },
   { id: 'master', t: 'Data Master', i: 'bi-database', r: ['Super Admin'] },
@@ -305,7 +306,7 @@ function kopHTMLFrom(c) {
     ln(c.kop1, 20, 'bold') + ln(c.kop2, 13, 'normal') + ln(c.namaMadrasah, 20, 'bold') + '<div style="font:normal 12.5px/16px ' + F + ';letter-spacing:.4px;margin-top:2px;text-transform:uppercase">' + esc(c.alamat || '') + '</div></div>';
 }
 const kopHTML = () => kopHTMLFrom(S.cfg);
-const MODUL = [['seragam', 'Seragam'], ['pengeluaran', 'Pengeluaran'], ['pengingat', 'Pengingat WA'], ['rekap', 'Rekap Kelas'], ['laporan', 'Laporan Bulanan']];
+const MODUL = [['seragam', 'Seragam'], ['pengeluaran', 'Pengeluaran'], ['pengingat', 'Pengingat WA'], ['rekap', 'Rekap Kelas'], ['bku', 'Buku Kas Umum'], ['laporan', 'Laporan Bulanan']];
 const modOff = () => String(S.cfg.modulOff || '').split(',').filter(Boolean);
 const modOn = id => !modOff().includes(id);
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const t = f < 0 ? 0 : 255, p = Math.abs(f); r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b); return '#' + [r, g, b].map(x => ('0' + x.toString(16)).slice(-2)).join(''); }
@@ -706,12 +707,13 @@ RENDER.dashboard = function () {
   const sa = can.bayar();
   $('s-dashboard').innerHTML = fotoBanner() + pageHead('Dashboard Keuangan', 'Tahun Ajaran ' + esc(S.cfg.tahunAktif || '') + ' · Periode ' + bulanLbl(S.bulan),
     sa ? (modOn('seragam') ? '<button class="btn hide-hp" onclick="go(\'seragam\')"><i class="bi bi-bag"></i>Pembelian Seragam</button>' : '') + (modOn('pengeluaran') ? '<button class="btn hide-hp" onclick="go(\'pengeluaran\')"><i class="bi bi-wallet2"></i>Catat Pengeluaran</button>' : '') + '<button class="btn pri" onclick="go(\'pembayaran\')"><i class="bi bi-plus-lg"></i>Catat Pembayaran</button>' : '', 'Aktif · Buku Kas Utama') +
-    '<div class="grid g4" id="dKpi"></div><div class="grid g-dash" style="margin-top:16px"><div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3>Tren Pemasukan &amp; Pengeluaran</h3><p class="muted sm" style="margin:2px 0 0">Realisasi kas masuk vs belanja madrasah</p></div><div class="legend"><span><i style="background:#1B4332"></i>Pemasukan</span><span><i style="background:#1A73E8"></i>Pengeluaran</span><span><i style="background:#D4A017"></i>Net</span></div></div><div class="chartbox" style="margin-top:12px"><canvas id="cTren" aria-label="Grafik tren pemasukan dan pengeluaran"></canvas></div></div>' +
+    '<div class="grid g4" id="dKpi"></div><div id="dHari"></div><div class="grid g-dash" style="margin-top:16px"><div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3>Tren Pemasukan &amp; Pengeluaran</h3><p class="muted sm" style="margin:2px 0 0">Realisasi kas masuk vs belanja madrasah</p></div><div class="legend"><span><i style="background:#1B4332"></i>Pemasukan</span><span><i style="background:#1A73E8"></i>Pengeluaran</span><span><i style="background:#D4A017"></i>Net</span></div></div><div class="chartbox" style="margin-top:12px"><canvas id="cTren" aria-label="Grafik tren pemasukan dan pengeluaran"></canvas></div></div>' +
     '<div class="card"><h3>Komposisi Pemasukan</h3><p class="muted sm" style="margin:2px 0 8px">Realisasi per jenis · ' + bulanLbl(S.bulan) + '</p><div class="chartbox" style="height:200px"><canvas id="cKomp" aria-label="Komposisi pemasukan"></canvas></div><div id="dLeg" style="margin-top:10px"></div></div></div>' +
     '<div class="grid g-bot" style="margin-top:16px' + (can.transaksiTerbaru() ? '' : ';grid-template-columns:1fr') + '">' + (can.transaksiTerbaru() ? '<div class="card tight"><div class="row" style="padding:8px 16px 12px;justify-content:space-between"><div><h3>Pembayaran Terbaru</h3><span class="muted sm">Update real-time loket bendahara</span></div><span class="st Lunas" id="dCnt"></span></div><div class="tw" id="dRecent"></div></div>' : '') + '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3>Prioritas Tunggakan per Kelas</h3><span class="muted sm">Aksi penagihan langsung ke wali murid</span></div><span class="st Belum" id="dKrit"></span></div><div id="dPrio" style="margin-top:12px"></div></div></div>';
   RENDER.dashboard.upd();
 };
 RENDER.dashboard.upd = function () {
+  renderHariIni();
   if (!$('dKpi')) return;
   const ym = S.bulan, pm = prevYm(ym), masuk = sumIn(ym), pmasuk = sumIn(pm), keluar = sumOut(ym), pkeluar = sumOut(pm);
   let allIn = 0, allOut = 0; S.live.pembayaran.forEach(p => { if (p.status === 'aktif') allIn += Number(p.jumlah); }); S.live.pengeluaran.forEach(p => { if (p.status === 'aktif') allOut += Number(p.jumlah); });
@@ -1240,6 +1242,142 @@ function laporanHTML() {
     '<p><b>C. SALDO</b></p><table><tbody><tr><td>Total Pemasukan</td><td class="n">' + fm(tm) + '</td></tr><tr><td>Total Pengeluaran</td><td class="n">' + fm(tk) + '</td></tr><tr><td><b>Selisih / Saldo Bulan Ini</b></td><td class="n"><b>' + fm(tm - tk) + '</b></td></tr></tbody></table>' +
     tbNote() + '<table class="nb" style="margin-top:14px"><tr><td style="width:50%;text-align:center;border:0">Mengetahui,<br>Kepala Madrasah<br><br><br><br><u>' + esc(c.kepala || '(…………………………)') + '</u><br><small>' + (c.nipKepala ? 'NIP. ' + esc(c.nipKepala) : '') + '</small></td><td style="width:50%;text-align:center;border:0"><br>Bendahara<br><br><br><br><u>' + esc(namaBendahara() || '(…………………………)') + '</u><br><small>' + (c.bendaharaNip ? 'NIP. ' + esc(c.bendaharaNip) : '') + '</small></td></tr></table>';
 }
+/* ============================================================
+ * BUKU KAS UMUM (BKU) — catatan harian & bulanan pemasukan/pengeluaran.
+ * Dihitung di sisi klien dari data yang sudah dimuat (tanpa perubahan backend).
+ * Saldo = seluruh transaksi aktif sebelumnya (sama dengan "Saldo Bersih Kas" di Dashboard).
+ * ============================================================ */
+const BK = { tab: 'harian', tgl: '', sub: 'masuk', bulanSeen: '' };
+const HARI_NM = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const bkIso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const bkHariIni = () => bkIso(new Date());
+const bkGeser = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return bkIso(d); };
+const bkHariNm = iso => HARI_NM[new Date(iso + 'T00:00:00').getDay()];
+const bkTglPjg = iso => bkHariNm(iso) + ', ' + tglPanjang(iso);
+const dOf = s => String(s || '').slice(0, 10);
+const bkBelakangan = (tgl, waktu) => !!waktu && dOf(waktu) !== dOf(tgl);
+const bkPos = p => { const t = S.ix.tg[p.id_tagihan]; return t ? jenisNm(t.id_jenis) : 'Lainnya'; };
+const bkTambah = (o, k, n) => { o[k] = (o[k] || 0) + n; };
+const bkAkses = () => !!S.user && ['Super Admin', 'Bendahara', 'Kepala Madrasah'].includes(S.user.peran);
+function bkSaldoSebelum(iso) {
+  let a = 0; S.live.pembayaran.forEach(p => { if (p.status === 'aktif' && dOf(p.tanggal) < iso) a += Number(p.jumlah); });
+  S.live.pengeluaran.forEach(x => { if (x.status === 'aktif' && dOf(x.tanggal) < iso) a -= Number(x.jumlah); });
+  return a;
+}
+/** data satu hari: pemasukan (per kwitansi), pengeluaran, dibatalkan, total, rincian per metode / pos / petugas, saldo awal & akhir */
+function bkHari(iso) {
+  const gs = groupKwitansi().filter(g => dOf(g.tanggal) === iso).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.no).localeCompare(String(b.no)));
+  const masuk = gs.filter(g => g.status === 'aktif'), batal = gs.filter(g => g.status !== 'aktif');
+  masuk.forEach(g => { g.belakangan = bkBelakangan(g.tanggal, g.waktuInput); });
+  const keluar = S.live.pengeluaran.filter(x => x.status === 'aktif' && dOf(x.tanggal) === iso).map(x => Object.assign({}, x, { belakangan: bkBelakangan(x.tanggal, x.oleh_waktu) })).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+  const perMetode = {}, perPos = {}, perPetugas = {}, siswa = {}, tm = masuk.reduce((a, g) => a + g.total, 0), tk = keluar.reduce((a, x) => a + Number(x.jumlah), 0);
+  const org = n => (perPetugas[n || '-'] = perPetugas[n || '-'] || { n: 0, masuk: 0, keluar: 0 });
+  masuk.forEach(g => { bkTambah(perMetode, g.metode || 'Tunai', g.total); const o = org(g.oleh); o.n++; o.masuk += g.total; const t = S.ix.tg[g.rows[0].id_tagihan]; if (t && t.id_siswa) siswa[t.id_siswa] = 1; });
+  S.live.pembayaran.forEach(p => { if (p.status === 'aktif' && dOf(p.tanggal) === iso) bkTambah(perPos, bkPos(p), Number(p.jumlah)); });
+  keluar.forEach(x => { org(x.dicatat_oleh).keluar += Number(x.jumlah); });
+  const awal = bkSaldoSebelum(iso);
+  return { iso: iso, masuk: masuk, keluar: keluar, batal: batal, tm: tm, tk: tk, selisih: tm - tk, nSiswa: Object.keys(siswa).length, perMetode: perMetode, perPos: perPos, perPetugas: perPetugas, awal: awal, akhir: awal + tm - tk, nBelakangan: masuk.filter(g => g.belakangan).length + keluar.filter(x => x.belakangan).length };
+}
+/** data satu bulan: satu baris per hari yang ada transaksinya, dengan saldo berjalan */
+function bkBulan(ym) {
+  const hari = {}, perMetode = {}, perPos = {}, day = iso => (hari[iso] = hari[iso] || { iso: iso, n: 0, masuk: 0, nk: 0, keluar: 0 });
+  groupKwitansi().forEach(g => { if (g.status !== 'aktif' || ymOf(g.tanggal) !== ym) return; const h = day(dOf(g.tanggal)); h.n++; h.masuk += g.total; bkTambah(perMetode, g.metode || 'Tunai', g.total); });
+  S.live.pembayaran.forEach(p => { if (p.status === 'aktif' && ymOf(p.tanggal) === ym) bkTambah(perPos, bkPos(p), Number(p.jumlah)); });
+  S.live.pengeluaran.forEach(x => { if (x.status !== 'aktif' || ymOf(x.tanggal) !== ym) return; const h = day(dOf(x.tanggal)); h.nk++; h.keluar += Number(x.jumlah); });
+  const awal = bkSaldoSebelum(ym + '-01'); let saldo = awal;
+  const rows = Object.keys(hari).sort().map(iso => { const h = hari[iso]; saldo += h.masuk - h.keluar; h.saldo = saldo; return h; });
+  const tm = rows.reduce((a, h) => a + h.masuk, 0), tk = rows.reduce((a, h) => a + h.keluar, 0);
+  return { ym: ym, rows: rows, awal: awal, akhir: saldo, tm: tm, tk: tk, selisih: tm - tk, perMetode: perMetode, perPos: perPos, nTrx: rows.reduce((a, h) => a + h.n, 0), nKeluar: rows.reduce((a, h) => a + h.nk, 0) };
+}
+const bkKpi = (k, label, val, sub) => '<div class="card kpi ' + k + '"><div class="top">' + label + '</div><div class="val">' + val + '</div><div class="sm muted">' + sub + '</div></div>';
+const bkList = (o, fmt) => { const ks = Object.keys(o).sort((a, b) => o[b] - o[a]); return ks.length ? '<ul class="bk-l">' + ks.map(k => '<li><span>' + esc(k) + '</span><b class="num">' + fmt(o[k]) + '</b></li>').join('') + '</ul>' : '<div class="muted sm">Tidak ada.</div>'; };
+const bkTag = '<span class="bk-tag">dicatat belakangan</span>';
+const bkSt = g => g.status === 'dihapus' ? 'Dihapus' : 'Dibatalkan';
+function bkMasukCard(g) { return '<article class="rc"><div class="rc1"><span class="mono sm">' + esc(g.no) + '</span><span class="muted sm">' + esc(jam(g.tanggal)) + '</span></div><div class="rc2"><b>' + esc(g.owner.nama) + '</b>' + (g.owner.kelas ? ' <span class="cls">' + esc(g.owner.kelas) + '</span>' : '') + '</div><div class="sm muted">' + esc(g.jenis.join(' + ')) + '</div><div class="rc4"><b class="num">' + rp(g.total) + '</b><span class="rmt">' + esc(g.metode) + '</span><span class="grow"></span><span class="muted sm">' + esc(g.oleh || '') + '</span></div>' + (g.belakangan ? '<div>' + bkTag + '</div>' : '') + '</article>'; }
+function bkKeluarCard(x) { return '<article class="rc"><div class="rc1"><span class="st Wali" style="text-transform:none">' + esc(x.kategori) + '</span><span class="muted sm">' + esc(x.dicatat_oleh || '') + '</span></div><div class="rc2" style="font-weight:500">' + esc(x.uraian) + '</div><div class="rc4"><b class="num">' + rp(x.jumlah) + '</b>' + (x.belakangan ? bkTag : '') + '</div></article>'; }
+function bkBatalCard(g) { return '<article class="rc void"><div class="rc1"><span class="mono sm">' + esc(g.no) + '</span><span class="muted sm">' + esc(jam(g.tanggal)) + ' · ' + bkSt(g) + '</span></div><div class="rc2"><b>' + esc(g.owner.nama) + '</b></div><div class="sm muted">Alasan: ' + esc(g.alasan || '-') + '</div><div class="rc4"><b class="num">' + rp(g.total) + '</b></div></article>'; }
+function bkHarianUI() {
+  const d = bkHari(BK.tgl);
+  const nav = '<div class="bk-nav"><button class="btn" onclick="bkTgl(-1)" aria-label="Hari sebelumnya"><i class="bi bi-chevron-left"></i></button><input class="in" type="date" id="bkTgl" value="' + esc(BK.tgl) + '" onchange="bkSet(this.value)" aria-label="Tanggal"><button class="btn" onclick="bkTgl(1)" aria-label="Hari berikutnya"><i class="bi bi-chevron-right"></i></button><button class="btn" onclick="bkSet(bkHariIni())">Hari ini</button><span class="muted sm bk-hari">' + esc(bkTglPjg(BK.tgl)) + '</span></div>';
+  const kpi = '<div class="grid g4" style="margin-bottom:12px">' + bkKpi('k1', 'Pemasukan', rp(d.tm), d.masuk.length + ' transaksi · ' + d.nSiswa + ' siswa') + bkKpi('k2', 'Pengeluaran', rp(d.tk), d.keluar.length + ' catatan') + bkKpi('k3', 'Selisih hari ini', rp(d.selisih), d.selisih >= 0 ? 'Surplus' : 'Defisit') + bkKpi('k1', 'Saldo kas akhir hari', rp(d.akhir), 'awal ' + rp(d.awal)) + '</div>';
+  const ptg = Object.keys(d.perPetugas).length ? '<ul class="bk-l">' + Object.keys(d.perPetugas).sort().map(k => { const o = d.perPetugas[k]; return '<li><span>' + esc(k) + ' <small class="muted">' + o.n + ' transaksi</small></span><b class="num">' + rp(o.masuk) + (o.keluar ? ' <small class="muted">· keluar ' + rp(o.keluar) + '</small>' : '') + '</b></li>'; }).join('') + '</ul>' : '<div class="muted sm">Tidak ada.</div>';
+  const rinci = '<div class="card"><div class="bk-rinci"><div><div class="bk-h">Per metode</div>' + bkList(d.perMetode, rp) + '</div><div><div class="bk-h">Per pos pemasukan</div>' + bkList(d.perPos, rp) + '</div><div><div class="bk-h">Per petugas</div>' + ptg + '</div></div>' + (d.nBelakangan ? '<div class="sm muted" style="margin-top:10px">' + bkTag + ' ' + d.nBelakangan + ' catatan hari ini diinput pada tanggal lain dari tanggal transaksinya.</div>' : '') + '</div>';
+  const tabs = '<div class="tabs only-hp bk-sub" style="margin-top:12px">' + [['masuk', 'Pemasukan (' + d.masuk.length + ')'], ['keluar', 'Pengeluaran (' + d.keluar.length + ')'], ['batal', 'Dibatalkan (' + d.batal.length + ')']].map(t => '<button class="' + (BK.sub === t[0] ? 'on' : '') + '" onclick="BK.sub=\'' + t[0] + '\';RENDER.bku()">' + t[1] + '</button>').join('') + '</div>';
+  const pm = '<div class="card tight bk-pane bk-masuk"><h3 style="padding:14px 16px 0">Pemasukan <span class="st Wali">' + d.masuk.length + '</span></h3>' + (d.masuk.length ? '<div class="riw-table"><table class="t"><thead><tr><th>Jam</th><th>No. Kwitansi</th><th>Siswa / Kelas</th><th>Pos</th><th>Metode</th><th class="right">Jumlah</th><th>Petugas</th></tr></thead><tbody>' + d.masuk.map(g => '<tr><td class="mono sm">' + esc(jam(g.tanggal)) + '</td><td class="mono sm">' + esc(g.no) + (g.belakangan ? '<br>' + bkTag : '') + '</td><td><b style="font-weight:500">' + esc(g.owner.nama) + '</b>' + (g.owner.kelas ? ' <span class="cls">' + esc(g.owner.kelas) + '</span>' : '') + '</td><td class="sm">' + esc(g.jenis.join(' + ')) + '</td><td>' + esc(g.metode) + '</td><td class="right num">' + rp(g.total) + '</td><td class="sm">' + esc(g.oleh || '') + '</td></tr>').join('') + '<tr><td colspan="5"><b>Total pemasukan</b></td><td class="right num"><b>' + rp(d.tm) + '</b></td><td></td></tr></tbody></table></div><div class="riw-cards">' + d.masuk.map(bkMasukCard).join('') + '</div>' : emptyBox('bi-inbox', 'Belum ada pemasukan pada tanggal ini.')) + '</div>';
+  const pk = '<div class="card tight bk-pane bk-keluar"><h3 style="padding:14px 16px 0">Pengeluaran <span class="st Wali">' + d.keluar.length + '</span></h3>' + (d.keluar.length ? '<div class="riw-table"><table class="t"><thead><tr><th>Kategori</th><th>Uraian</th><th class="right">Jumlah</th><th>Petugas</th></tr></thead><tbody>' + d.keluar.map(x => '<tr><td><span class="st Wali" style="text-transform:none">' + esc(x.kategori) + '</span></td><td>' + esc(x.uraian) + (x.belakangan ? '<br>' + bkTag : '') + '</td><td class="right num">' + rp(x.jumlah) + '</td><td class="sm">' + esc(x.dicatat_oleh || '') + '</td></tr>').join('') + '<tr><td colspan="2"><b>Total pengeluaran</b></td><td class="right num"><b>' + rp(d.tk) + '</b></td><td></td></tr></tbody></table></div><div class="riw-cards">' + d.keluar.map(bkKeluarCard).join('') + '</div>' : emptyBox('bi-wallet2', 'Tidak ada pengeluaran pada tanggal ini.')) + '</div>';
+  const pb = '<div class="card tight bk-pane bk-batal"><h3 style="padding:14px 16px 0">Dibatalkan / dihapus <span class="st Wali">' + d.batal.length + '</span></h3><div class="sm muted" style="padding:0 16px">Tidak dihitung dalam total.</div>' + (d.batal.length ? '<div class="riw-table"><table class="t"><thead><tr><th>Jam</th><th>No. Kwitansi</th><th>Siswa</th><th>Status</th><th class="right">Jumlah</th><th>Alasan</th></tr></thead><tbody>' + d.batal.map(g => '<tr><td class="mono sm">' + esc(jam(g.tanggal)) + '</td><td class="mono sm">' + esc(g.no) + '</td><td>' + esc(g.owner.nama) + '</td><td>' + bkSt(g) + '</td><td class="right num">' + rp(g.total) + '</td><td class="sm">' + esc(g.alasan || '-') + '</td></tr>').join('') + '</tbody></table></div><div class="riw-cards">' + d.batal.map(bkBatalCard).join('') + '</div>' : emptyBox('bi-check2-circle', 'Tidak ada kwitansi yang dibatalkan.')) + '</div>';
+  return nav + kpi + rinci + tabs + '<div class="bk-lists" data-sub="' + esc(BK.sub) + '">' + pm + pk + pb + '</div>';
+}
+function bkBulananUI() {
+  const b = bkBulan(S.bulan);
+  const kpi = '<div class="grid g4" style="margin:0 0 12px">' + bkKpi('k2', 'Saldo awal bulan', rp(b.awal), bulanLbl(S.bulan)) + bkKpi('k1', 'Pemasukan', rp(b.tm), b.nTrx + ' transaksi') + bkKpi('k2', 'Pengeluaran', rp(b.tk), b.nKeluar + ' catatan') + bkKpi('k1', 'Saldo akhir bulan', rp(b.akhir), 'selisih ' + rp(b.selisih)) + '</div>';
+  const hr = h => bkHariNm(h.iso).slice(0, 3) + ', ' + tglID(h.iso).slice(0, 5);
+  const tb = b.rows.length ? '<div class="riw-table"><table class="t"><thead><tr><th>Tanggal</th><th class="right">Transaksi</th><th class="right">Pemasukan</th><th class="right">Pengeluaran</th><th class="right">Selisih</th><th class="right">Saldo</th><th></th></tr></thead><tbody><tr><td colspan="5"><i>Saldo awal</i></td><td class="right num">' + rp(b.awal) + '</td><td></td></tr>' + b.rows.map(h => '<tr><td>' + esc(hr(h)) + '</td><td class="right">' + h.n + '</td><td class="right num">' + rp(h.masuk) + '</td><td class="right num">' + rp(h.keluar) + '</td><td class="right num">' + rp(h.masuk - h.keluar) + '</td><td class="right num">' + rp(h.saldo) + '</td><td class="right"><button class="btn sm" onclick="bkBuka(\'' + h.iso + '\')">Rincian</button></td></tr>').join('') + '<tr><td><b>Total</b></td><td class="right"><b>' + b.nTrx + '</b></td><td class="right num"><b>' + rp(b.tm) + '</b></td><td class="right num"><b>' + rp(b.tk) + '</b></td><td class="right num"><b>' + rp(b.selisih) + '</b></td><td class="right num"><b>' + rp(b.akhir) + '</b></td><td></td></tr></tbody></table></div><div class="riw-cards">' + b.rows.map(h => '<article class="rc" onclick="bkBuka(\'' + h.iso + '\')" role="button" tabindex="0"><div class="rc1"><b>' + esc(hr(h)) + '</b><span class="muted sm">' + h.n + ' transaksi</span></div><div class="rc4"><span class="muted sm">Masuk</span><b class="num">' + rp(h.masuk) + '</b><span class="grow"></span><span class="muted sm">Keluar</span><b class="num">' + rp(h.keluar) + '</b></div><div class="rc4"><span class="muted sm">Saldo</span><b class="num">' + rp(h.saldo) + '</b><span class="grow"></span><span class="muted sm">Rincian ›</span></div></article>').join('') + '</div>' : emptyBox('bi-journal', 'Belum ada transaksi pada bulan ini.');
+  return '<div class="sm muted" style="margin-bottom:10px">Periode: <b>' + esc(bulanLbl(S.bulan)) + '</b> (ganti lewat pilihan bulan di bilah atas). Sentuh satu hari untuk melihat rinciannya.</div>' + kpi + '<div class="card tight"><h3 style="padding:14px 16px 6px">Catatan per hari</h3>' + tb + '</div><div class="card" style="margin-top:12px"><div class="bk-rinci"><div><div class="bk-h">Pemasukan per metode</div>' + bkList(b.perMetode, rp) + '</div><div><div class="bk-h">Pemasukan per pos</div>' + bkList(b.perPos, rp) + '</div></div></div>';
+}
+RENDER.bku = function () {
+  if (BK.bulanSeen !== S.bulan) { BK.bulanSeen = S.bulan; if (!BK.tgl || ymOf(BK.tgl) !== S.bulan) BK.tgl = S.bulan === ymOf(bkHariIni()) ? bkHariIni() : S.bulan + '-01'; }
+  if (!BK.tgl) BK.tgl = bkHariIni();
+  $('s-bku').innerHTML = pageHead('Buku Kas Umum', 'Catatan pemasukan dan pengeluaran madrasah per hari dan per bulan, lengkap dengan saldo kas.', '<button class="btn wa-btn" onclick="bkWa()"><i class="bi bi-whatsapp"></i><span class="hide-hp">Bagikan WhatsApp</span><span class="only-hp">WA</span></button><button class="btn" onclick="bkPdf()"><i class="bi bi-filetype-pdf"></i><span class="hide-hp">Simpan PDF ke Drive</span><span class="only-hp">PDF</span></button><button class="btn pri" onclick="bkCetak()"><i class="bi bi-printer"></i><span class="hide-hp">Cetak (A4)</span><span class="only-hp">Cetak</span></button>') +
+    '<div class="tabs"><button class="' + (BK.tab === 'harian' ? 'on' : '') + '" onclick="BK.tab=\'harian\';RENDER.bku()">Harian</button><button class="' + (BK.tab === 'bulanan' ? 'on' : '') + '" onclick="BK.tab=\'bulanan\';RENDER.bku()">Bulanan</button></div><div id="bkBody">' + (BK.tab === 'harian' ? bkHarianUI() : bkBulananUI()) + '</div>';
+};
+RENDER.bku.upd = function () { RENDER.bku(); };
+function bkSet(iso) { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return; BK.tgl = iso; BK.tab = 'harian'; RENDER.bku(); }
+function bkTgl(n) { bkSet(bkGeser(BK.tgl || bkHariIni(), n)); }
+function bkBuka(iso) { BK.sub = 'masuk'; bkSet(iso); }
+/* ----- cetak / PDF / WhatsApp ----- */
+function bkHTML() {
+  const c = S.cfg, fm = n => Math.round(n).toLocaleString('id-ID'), th = (a) => '<tr>' + a.map(x => '<th' + (x[1] ? ' style="text-align:right"' : '') + '>' + x[0] + '</th>').join('') + '</tr>';
+  const ttd = '<table class="nb" style="margin-top:14px"><tr><td style="width:50%;text-align:center;border:0">Mengetahui,<br>Kepala Madrasah<br><br><br><br><u>' + esc(c.kepala || '(…………………………)') + '</u><br><small>' + (c.nipKepala ? 'NIP. ' + esc(c.nipKepala) : '') + '</small></td><td style="width:50%;text-align:center;border:0"><br>Bendahara<br><br><br><br><u>' + esc(namaBendahara() || '(…………………………)') + '</u><br><small>' + (c.bendaharaNip ? 'NIP. ' + esc(c.bendaharaNip) : '') + '</small></td></tr></table>';
+  const kv = o => Object.keys(o).length ? Object.keys(o).sort((a, b) => o[b] - o[a]).map((k, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(k) + '</td><td class="n">' + fm(o[k]) + '</td></tr>').join('') : '<tr><td colspan="3" style="text-align:center">Tidak ada</td></tr>';
+  const sum = (a, b) => '<table><tbody>' + a.map(r => '<tr><td>' + r[0] + '</td><td class="n">' + fm(r[1]) + '</td></tr>').join('') + '</tbody></table>';
+  if (BK.tab === 'harian') {
+    const d = bkHari(BK.tgl);
+    return kopHTML() + '<h2>BUKU KAS UMUM — HARIAN</h2><div style="text-align:center">' + esc(bkTglPjg(BK.tgl)) + ' · Tahun Ajaran ' + esc(c.tahunAktif || '') + '</div>' +
+      '<p><b>A. RINGKASAN</b></p>' + sum([['Saldo kas awal hari', d.awal], ['Total pemasukan', d.tm], ['Total pengeluaran', d.tk], ['Saldo kas akhir hari', d.akhir]]) +
+      '<p><b>B. PEMASUKAN</b> (' + d.masuk.length + ' transaksi)</p><table><thead>' + th([['No'], ['Jam'], ['No. Kwitansi'], ['Siswa / Kelas'], ['Pos'], ['Metode'], ['Jumlah (Rp)', 1]]) + '</thead><tbody>' + (d.masuk.length ? d.masuk.map((g, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(jam(g.tanggal)) + '</td><td>' + esc(g.no) + '</td><td>' + esc(g.owner.nama) + (g.owner.kelas ? ' (' + esc(g.owner.kelas) + ')' : '') + '</td><td>' + esc(g.jenis.join(' + ')) + '</td><td>' + esc(g.metode) + '</td><td class="n">' + fm(g.total) + '</td></tr>').join('') + '<tr><td colspan="6"><b>Total pemasukan</b></td><td class="n"><b>' + fm(d.tm) + '</b></td></tr>' : '<tr><td colspan="7" style="text-align:center">Tidak ada transaksi</td></tr>') + '</tbody></table>' +
+      '<p><b>C. PENGELUARAN</b> (' + d.keluar.length + ' catatan)</p><table><thead>' + th([['No'], ['Kategori'], ['Uraian'], ['Jumlah (Rp)', 1]]) + '</thead><tbody>' + (d.keluar.length ? d.keluar.map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(x.kategori) + '</td><td>' + esc(x.uraian) + '</td><td class="n">' + fm(x.jumlah) + '</td></tr>').join('') + '<tr><td colspan="3"><b>Total pengeluaran</b></td><td class="n"><b>' + fm(d.tk) + '</b></td></tr>' : '<tr><td colspan="4" style="text-align:center">Tidak ada pengeluaran</td></tr>') + '</tbody></table>' +
+      '<p><b>D. PEMASUKAN PER METODE</b></p><table><thead>' + th([['No'], ['Metode'], ['Jumlah (Rp)', 1]]) + '</thead><tbody>' + kv(d.perMetode) + '</tbody></table>' +
+      '<p><b>E. PEMASUKAN PER POS</b></p><table><thead>' + th([['No'], ['Pos'], ['Jumlah (Rp)', 1]]) + '</thead><tbody>' + kv(d.perPos) + '</tbody></table>' +
+      (d.batal.length ? '<p><b>F. KWITANSI DIBATALKAN</b> (tidak dihitung)</p><table><thead>' + th([['No. Kwitansi'], ['Siswa'], ['Jumlah (Rp)', 1], ['Alasan']]) + '</thead><tbody>' + d.batal.map(g => '<tr><td>' + esc(g.no) + '</td><td>' + esc(g.owner.nama) + '</td><td class="n">' + fm(g.total) + '</td><td>' + esc(g.alasan || '-') + '</td></tr>').join('') + '</tbody></table>' : '') + ttd;
+  }
+  const b = bkBulan(S.bulan);
+  return kopHTML() + '<h2>BUKU KAS UMUM — BULANAN</h2><div style="text-align:center">Periode: ' + bulanLbl(S.bulan) + ' · Tahun Ajaran ' + esc(c.tahunAktif || '') + '</div>' +
+    '<p><b>A. CATATAN PER HARI</b></p><table><thead>' + th([['Tanggal'], ['Transaksi', 1], ['Pemasukan (Rp)', 1], ['Pengeluaran (Rp)', 1], ['Saldo (Rp)', 1]]) + '</thead><tbody><tr><td colspan="4"><i>Saldo awal</i></td><td class="n">' + fm(b.awal) + '</td></tr>' + (b.rows.length ? b.rows.map(h => '<tr><td>' + esc(bkHariNm(h.iso) + ', ' + tglID(h.iso)) + '</td><td class="n">' + h.n + '</td><td class="n">' + fm(h.masuk) + '</td><td class="n">' + fm(h.keluar) + '</td><td class="n">' + fm(h.saldo) + '</td></tr>').join('') : '<tr><td colspan="5" style="text-align:center">Tidak ada transaksi</td></tr>') + '<tr><td><b>Total</b></td><td class="n"><b>' + b.nTrx + '</b></td><td class="n"><b>' + fm(b.tm) + '</b></td><td class="n"><b>' + fm(b.tk) + '</b></td><td class="n"><b>' + fm(b.akhir) + '</b></td></tr></tbody></table>' +
+    '<p><b>B. RINGKASAN</b></p>' + sum([['Saldo kas awal bulan', b.awal], ['Total pemasukan', b.tm], ['Total pengeluaran', b.tk], ['Saldo kas akhir bulan', b.akhir]]) +
+    '<p><b>C. PEMASUKAN PER METODE</b></p><table><thead>' + th([['No'], ['Metode'], ['Jumlah (Rp)', 1]]) + '</thead><tbody>' + kv(b.perMetode) + '</tbody></table>' +
+    '<p><b>D. PEMASUKAN PER POS</b></p><table><thead>' + th([['No'], ['Pos'], ['Jumlah (Rp)', 1]]) + '</thead><tbody>' + kv(b.perPos) + '</tbody></table>' + tbNote() + ttd;
+}
+function bkCetak() { printHTML(bkHTML()); }
+function bkPdf() { toast('Membuat PDF…'); api('simpanPdf', PDF_CSS + '<div style="font-family:Times New Roman,serif;font-size:13px">' + bkHTML() + '</div>', 'BKU-' + (BK.tab === 'harian' ? BK.tgl : S.bulan)).then(r => r.success ? toast('PDF tersimpan. <a href="' + r.data.url + '" target="_blank" rel="noopener" style="color:#66ff8e">Buka di Drive</a>') : toast(r.message, 'err')).catch(e => toast(e.message, 'err')); }
+function bkWaTeks() {
+  const c = S.cfg, L = [], nm = c.namaMadrasah || 'Madrasah';
+  const dftr = (o) => Object.keys(o).sort((a, b) => o[b] - o[a]).map(k => '• ' + k + ': ' + rp(o[k]));
+  if (BK.tab === 'harian') {
+    const d = bkHari(BK.tgl); L.push('*Buku Kas Umum — ' + nm + '*', bkTglPjg(BK.tgl), '');
+    L.push('Pemasukan: *' + rp(d.tm) + '* (' + d.masuk.length + ' transaksi, ' + d.nSiswa + ' siswa)'); L.push.apply(L, dftr(d.perMetode));
+    L.push('Pengeluaran: *' + rp(d.tk) + '* (' + d.keluar.length + ' catatan)');
+    L.push('Selisih hari ini: *' + rp(d.selisih) + '*', 'Saldo kas: *' + rp(d.akhir) + '* (awal ' + rp(d.awal) + ')');
+    if (Object.keys(d.perPos).length) { L.push('', 'Pemasukan per pos:'); L.push.apply(L, dftr(d.perPos)); }
+    if (d.keluar.length) { L.push('', 'Pengeluaran:'); d.keluar.slice(0, 8).forEach(x => L.push('• ' + x.kategori + ' — ' + x.uraian + ': ' + rp(x.jumlah))); if (d.keluar.length > 8) L.push('• dan ' + (d.keluar.length - 8) + ' lainnya'); }
+    if (d.batal.length) L.push('', 'Kwitansi dibatalkan: ' + d.batal.length);
+  } else {
+    const b = bkBulan(S.bulan); L.push('*Buku Kas Umum — ' + nm + '*', 'Periode ' + bulanLbl(S.bulan), '');
+    L.push('Saldo awal: ' + rp(b.awal), 'Pemasukan: *' + rp(b.tm) + '* (' + b.nTrx + ' transaksi)', 'Pengeluaran: *' + rp(b.tk) + '* (' + b.nKeluar + ' catatan)', 'Saldo akhir: *' + rp(b.akhir) + '* (selisih ' + rp(b.selisih) + ')', 'Hari bertransaksi: ' + b.rows.length);
+    if (Object.keys(b.perMetode).length) { L.push('', 'Pemasukan per metode:'); L.push.apply(L, dftr(b.perMetode)); }
+    if (Object.keys(b.perPos).length) { L.push('', 'Pemasukan per pos:'); L.push.apply(L, dftr(b.perPos)); }
+  }
+  L.push('', '— SADaM'); return L.join('\n');
+}
+function bkWa() { window.open('https://wa.me/?text=' + encodeURIComponent(bkWaTeks()), '_blank', 'noopener'); }
+/** kartu "Hari ini" di Dashboard (hanya peran yang berhak membuka Buku Kas Umum) */
+function renderHariIni() {
+  const e = $('dHari'); if (!e) return;
+  if (!bkAkses() || !modOn('bku')) { e.innerHTML = ''; return; }
+  const d = bkHari(bkHariIni());
+  e.innerHTML = '<a class="card hari-ini" role="button" tabindex="0" onclick="BK.tab=\'harian\';BK.tgl=bkHariIni();go(\'bku\')" onkeydown="if(event.key===\'Enter\'){BK.tab=\'harian\';BK.tgl=bkHariIni();go(\'bku\')}"><div><div class="sm muted">Hari ini · ' + esc(bkTglPjg(bkHariIni())) + '</div><b>' + d.masuk.length + ' transaksi</b></div><div><div class="sm muted">Masuk</div><b class="num" style="color:var(--lunas)">' + rp(d.tm) + '</b></div><div><div class="sm muted">Keluar</div><b class="num">' + rp(d.tk) + '</b></div><span class="grow"></span><span class="sm" style="font-weight:600">Buku Kas Umum <i class="bi bi-chevron-right"></i></span></a>';
+}
+
 const LP = { tab: 'bulan', ta: '' };
 RENDER.laporan = function () {
   const tas = (S.m.tahun || []).map(t => t.nama); if (!LP.ta) LP.ta = S.cfg.tahunAktif || (tas[0] || '');
