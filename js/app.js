@@ -20,7 +20,7 @@ const bulanLbl = ym => { const t = ym.split('-'); return BLN[Number(t[1]) - 1] +
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 /** id acak (kepala acak, ekor waktu): aman dari tabrakan walau data dibuat berurutan dengan cepat */
 /** Versi berkas tampilan (JavaScript.html). Harus sama dengan APP_VERSI di Kode.gs. */
-const APP_VERSI = '2.5';   // versi tampilan (frontend)
+const APP_VERSI = '2.6';   // versi tampilan (frontend)
 const API_MIN = '2.0';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
 const uuid = () => 'x' + (Math.random().toString(36) + '00000000').slice(2, 10) + Date.now().toString(36).slice(-4);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -567,8 +567,8 @@ function renderNav() {
 }
 /* ───────── Menu bawah (HP) & tab Bayar ───────── */
 /** menu bawah per peran, mengikuti hak akses; menu lain lewat tombol ☰ */
-const BNAV = { 'Super Admin': ['dashboard', 'pembayaran', 'tagihan', 'rekap', 'pengeluaran'], 'Bendahara': ['dashboard', 'pembayaran', 'tagihan', 'rekap', 'pengeluaran'], 'Kepala Madrasah': ['dashboard', 'tagihan', 'rekap', 'laporan'], 'Wali Kelas': ['dashboard', 'tagihan', 'rekap'] };
-const BNAV_LBL = { dashboard: ['Beranda', 'bi-house'], pembayaran: ['Bayar', 'bi-receipt'], tagihan: ['Tagihan', 'bi-exclamation-circle'], rekap: ['Rekap', 'bi-journal-check'], pengeluaran: ['Pengeluaran', 'bi-wallet2'], laporan: ['Laporan', 'bi-file-earmark-text'] };
+const BNAV = { 'Super Admin': ['dashboard', 'bku', 'pembayaran', 'rekap', 'pengeluaran'], 'Bendahara': ['dashboard', 'bku', 'pembayaran', 'rekap', 'pengeluaran'], 'Kepala Madrasah': ['dashboard', 'tagihan', 'rekap', 'bku', 'laporan'], 'Wali Kelas': ['dashboard', 'tagihan', 'rekap'] };
+const BNAV_LBL = { dashboard: ['Beranda', 'bi-house'], pembayaran: ['Bayar', 'bi-receipt'], bku: ['Buku Kas', 'bi-journal-text'], tagihan: ['Tagihan', 'bi-exclamation-circle'], rekap: ['Rekap', 'bi-journal-check'], pengeluaran: ['Pengeluaran', 'bi-wallet2'], laporan: ['Laporan', 'bi-file-earmark-text'] };
 function renderBnav() {
   let el = $('bnav'); if (!el) { const ap = $('app'); if (!ap || !ap.appendChild) return; el = document.createElement('nav'); el.id = 'bnav'; el.className = 'bnav'; el.setAttribute('aria-label', 'Menu utama'); ap.appendChild(el); }
   const ids = (BNAV[S.user.peran] || []).filter(id => { const n = NAV.find(x => x.id === id); return n && n.r.includes(S.user.peran) && modOn(id); });
@@ -719,7 +719,7 @@ RENDER.dashboard.upd = function () {
   let allIn = 0, allOut = 0; S.live.pembayaran.forEach(p => { if (p.status === 'aktif') allIn += Number(p.jumlah); }); S.live.pengeluaran.forEach(p => { if (p.status === 'aktif') allOut += Number(p.jumlah); });
   const dl = (a, b, inv) => { if (!b) return '<span class="delta inf">Belum ada data bulan lalu</span>'; const v = (a - b) / b * 100; const bad = inv ? v > 0 : v < 0; return '<span class="delta ' + (bad ? 'neg' : '') + '">' + (v >= 0 ? '+' : '') + v.toFixed(1) + '% vs bulan lalu</span>'; };
   const mn = menunggak().length, pi = totalPiutang();
-  const k = (c, ic, l, v, f) => '<div class="card kpi ' + c + '"><div class="top"><span>' + l + '</span><span class="ico"><i class="bi ' + ic + '"></i></span></div><div class="val">' + v + '</div>' + f + '</div>';
+  const k = (c, ic, l, v, f) => '<div class="card kpi ' + c + '"' + (c === 'k4' ? ' role="button" tabindex="0" style="cursor:pointer" title="Buka Tagihan &amp; Tunggakan" onclick="go(\'tagihan\')" onkeydown="if(event.key===\'Enter\')go(\'tagihan\')"' : '') + '><div class="top"><span>' + l + '</span><span class="ico"><i class="bi ' + ic + '"></i></span></div><div class="val">' + v + '</div>' + f + '</div>';
   $('dKpi').innerHTML = k('', 'bi-cash-stack', 'Pemasukan Bulan Ini', rp(masuk), dl(masuk, pmasuk)) + k('k2', 'bi-graph-down-arrow', 'Pengeluaran Bulan Ini', rp(keluar), dl(keluar, pkeluar, true)) + k('k3', 'bi-bank', 'Saldo Bersih Kas (Net)', rp(allIn - allOut), '<span class="delta ' + (allIn - allOut < 0 ? 'neg' : '') + '">' + (allIn - allOut >= 0 ? 'Surplus' : 'Defisit') + ' · buku kas utama</span>') + k('k4', 'bi-exclamation-lg', 'Tunggakan Aktif <span class="st Belum" style="margin-left:6px">' + mn + ' siswa</span>', rp(pi), '<span class="delta neg">Perlu ditagih</span>');
   // Tren 4 bulan
   const ms = [3, 2, 1, 0].map(i => prevYm(ym, i)), din = ms.map(sumIn), dout = ms.map(sumOut), dark = document.documentElement.dataset.theme === 'dark', tc = dark ? '#93A79C' : '#5F6B64', gc = dark ? '#26352D' : '#E1E8E4';

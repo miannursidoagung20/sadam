@@ -53,7 +53,7 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | 1 | Buka alamat GitHub Pages | layar masuk tampil (dengan foto latar bila sudah diatur) |
 | 2 | Klik **Cek koneksi server** | hijau, "sinkron", waktu respons tertera |
 | 3 | Login Super Admin | Dashboard tampil dengan data yang sama seperti di Blogger |
-| 4 | Dialog **Tampilan** | tertulis `SADaM v2.5 · server v2.0` (versi tampilan boleh lebih baru dari server) |
+| 4 | Dialog **Tampilan** | tertulis `SADaM v2.6 · server v2.0` (versi tampilan boleh lebih baru dari server) |
 | 5 | Catat satu pembayaran uji → buka kwitansi | kwitansi tampil, nomor berurutan |
 | 6 | Cetak kwitansi | jendela cetak terbuka, tata letak sama |
 | 7 | Buka Laporan Bulanan | angka sama dengan di Blogger |
@@ -105,7 +105,7 @@ Yang perlu diketahui:
 
 ---
 ## Bagian H — Buku Kas Umum (mulai v2.5)
-Menu **☰ → Buku Kas Umum** (Super Admin, Bendahara, dan Kepala Madrasah; Wali Kelas tidak punya akses). Ada juga kartu **"Hari ini"** di Dashboard yang membukanya.
+Menu **☰ → Buku Kas Umum**, dan di HP juga tombol **Buku Kas** di menu bawah (Super Admin, Bendahara, dan Kepala Madrasah; Wali Kelas tidak punya akses). Menu bawah Super Admin/Bendahara: Beranda · Buku Kas · **Bayar** (tengah) · Rekap · Pengeluaran; **Tagihan** tetap di ☰ dan terbuka dengan menyentuh kartu **Tunggakan Aktif** di Dashboard. Ada juga kartu **"Hari ini"** di Dashboard yang membukanya.
 - **Harian:** pilih tanggal (◀ ▶ atau "Hari ini"). Berisi pemasukan, pengeluaran, selisih, saldo kas, rincian per metode / pos / petugas, daftar transaksi, dan kwitansi yang dibatalkan (tidak dihitung). Catatan yang diinput pada tanggal lain dari tanggal transaksinya diberi tanda **"dicatat belakangan"**.
 - **Bulanan:** satu baris per hari bertransaksi dengan **saldo berjalan**; sentuh satu hari untuk melihat rinciannya. Bulan mengikuti pilihan bulan di bilah atas.
 - **Cetak (A4)**, **Simpan PDF ke Drive**, dan **Bagikan WhatsApp** (ringkasan teks; Anda memilih penerimanya di WhatsApp) tersedia untuk harian maupun bulanan.
