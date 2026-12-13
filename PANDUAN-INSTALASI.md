@@ -53,7 +53,7 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | 1 | Buka alamat GitHub Pages | layar masuk tampil (dengan foto latar bila sudah diatur) |
 | 2 | Klik **Cek koneksi server** | hijau, "sinkron", waktu respons tertera |
 | 3 | Login Super Admin | Dashboard tampil dengan data yang sama seperti di Blogger |
-| 4 | Dialog **Tampilan** | tertulis `SADaM v2.7 · server v2.0` (versi tampilan boleh lebih baru dari server) |
+| 4 | Dialog **Tampilan** | tertulis `SADaM v2.8 · server v2.1` (versi tampilan boleh lebih baru dari server) |
 | 5 | Catat satu pembayaran uji → buka kwitansi | kwitansi tampil, nomor berurutan |
 | 6 | Cetak kwitansi | jendela cetak terbuka, tata letak sama |
 | 7 | Buka Laporan Bulanan | angka sama dengan di Blogger |
@@ -114,8 +114,21 @@ Menu **☰ → Buku Kas Umum**, dan di HP juga tombol **Buku Kas** di menu bawah
 - Pembaruan ini hanya mengubah tampilan: **backend tidak perlu diganti**.
 
 ---
+## Bagian I — Pembaruan backend 2.1 dan frontend 2.8
+**Urutan wajib:** (1) cadangan, (2) backend, (3) frontend. Frontend 2.8 membutuhkan backend 2.1; bila terbalik, aplikasi menampilkan peringatan "Pembaruan belum lengkap".
+1. **Cadangan dulu:** Pengguna & Sistem → **Cadangkan ke Drive Sekarang**.
+2. **Backend:** buka proyek Apps Script, ganti seluruh isi **Kode.gs** dengan berkas baru, **Simpan**, lalu **Deploy → Manage deployments → ✏ → Version: New version → Deploy** (alamat /exec tidak berubah). Uji `ALAMAT-ANDA/exec?action=ping`: harus menampilkan versi **2.1**.
+3. **Frontend:** salin berkas dari ZIP pembaruan lalu `git add .`, `git commit`, `git push`.
+
+**Fitur baru**
+- **Tagih di muka (bayar di awal)** di kasir kini berlaku untuk **semua jenis tagihan**: bulanan, dan non-bulanan seperti Khataman, PAT, LKS (tahun ajaran aktif). Jenis per wali dibuat untuk wali siswa itu dengan memperhitungkan semua anaknya. Infak sukarela dicatat lewat Opsi tambahan, seragam lewat tab Seragam.
+- **Hapus tagihan belum dibayar** (Super Admin): Data Master → Jenis Pembayaran & Tarif → ikon penghapus (🧽) pada jenis yang dimaksud. Pilih periode → **Lihat pratinjau** → ketik `HAPUS n` → hapus. Hanya tagihan yang **belum dibayar sama sekali** yang terhapus; yang sudah dibayar, dicicil, atau pernah dibayar lalu dibatalkan tetap ada. Iuran bulanan pada **bulan yang sudah lewat tidak dapat dihapus** (itu tunggakan nyata). **Cadangan Spreadsheet dibuat otomatis** sebelum menghapus, dan tindakannya tercatat di Log Audit. Tagihan bisa dibuat lagi nanti lewat "Buat Tagihan"; siswa yang sudah punya tagihan dilewati.
+- **Saldo awal kas:** Pengaturan → Format & Pesan → *Saldo awal kas (Rp)*, angka bulat tanpa titik. Dipakai pada Saldo Bersih Kas (Dashboard) dan saldo Buku Kas Umum.
+- **Alat pemulihan** untuk pemilik (dijalankan dari editor Apps Script): lihat **PANDUAN-PEMULIHAN.md**.
+
+---
 ## Catatan keamanan
 - Repositori GitHub gratis harus **publik**, tetapi **tidak berisi kredensial**: hanya kode tampilan dan alamat API.
 - Alamat API bukan rahasia. Keamanan data dijaga oleh **login berperan di server**: setiap aksi diperiksa ulang, bukan hanya di tampilan.
-- Server hanya membuka **48 fungsi** yang dipakai tampilan; fungsi setup, reset admin, pemicu cadangan, dan fungsi privat hanya dapat dijalankan dari editor.
+- Server hanya membuka **49 fungsi** yang dipakai tampilan; fungsi setup, reset admin, pemicu cadangan, dan fungsi privat hanya dapat dijalankan dari editor.
 - Jangan pernah menaruh berkas data, cadangan, atau Spreadsheet di repositori.

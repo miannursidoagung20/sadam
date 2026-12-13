@@ -20,8 +20,8 @@ const bulanLbl = ym => { const t = ym.split('-'); return BLN[Number(t[1]) - 1] +
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 /** id acak (kepala acak, ekor waktu): aman dari tabrakan walau data dibuat berurutan dengan cepat */
 /** Versi berkas tampilan (JavaScript.html). Harus sama dengan APP_VERSI di Kode.gs. */
-const APP_VERSI = '2.7';   // versi tampilan (frontend)
-const API_MIN = '2.0';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
+const APP_VERSI = '2.8';   // versi tampilan (frontend)
+const API_MIN = '2.1';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
 const uuid = () => 'x' + (Math.random().toString(36) + '00000000').slice(2, 10) + Date.now().toString(36).slice(-4);
 const clone = o => JSON.parse(JSON.stringify(o));
 const initials = n => String(n || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -720,7 +720,7 @@ RENDER.dashboard.upd = function () {
   const dl = (a, b, inv) => { if (!b) return '<span class="delta inf">Belum ada data bulan lalu</span>'; const v = (a - b) / b * 100; const bad = inv ? v > 0 : v < 0; return '<span class="delta ' + (bad ? 'neg' : '') + '">' + (v >= 0 ? '+' : '') + v.toFixed(1) + '% vs bulan lalu</span>'; };
   const mn = menunggak().length, pi = totalPiutang();
   const k = (c, ic, l, v, f) => '<div class="card kpi ' + c + '"' + (c === 'k4' ? ' role="button" tabindex="0" style="cursor:pointer" title="Buka Tagihan &amp; Tunggakan" onclick="go(\'tagihan\')" onkeydown="if(event.key===\'Enter\')go(\'tagihan\')"' : '') + '><div class="top"><span>' + l + '</span><span class="ico"><i class="bi ' + ic + '"></i></span></div><div class="val">' + v + '</div>' + f + '</div>';
-  $('dKpi').innerHTML = k('', 'bi-cash-stack', 'Pemasukan Bulan Ini', rp(masuk), dl(masuk, pmasuk)) + k('k2', 'bi-graph-down-arrow', 'Pengeluaran Bulan Ini', rp(keluar), dl(keluar, pkeluar, true)) + k('k3', 'bi-bank', 'Saldo Bersih Kas (Net)', rp(allIn - allOut), '<span class="delta ' + (allIn - allOut < 0 ? 'neg' : '') + '">' + (allIn - allOut >= 0 ? 'Surplus' : 'Defisit') + ' · buku kas utama</span>') + k('k4', 'bi-exclamation-lg', 'Tunggakan Aktif <span class="st Belum" style="margin-left:6px">' + mn + ' siswa</span>', rp(pi), '<span class="delta neg">Perlu ditagih</span>');
+  $('dKpi').innerHTML = k('', 'bi-cash-stack', 'Pemasukan Bulan Ini', rp(masuk), dl(masuk, pmasuk)) + k('k2', 'bi-graph-down-arrow', 'Pengeluaran Bulan Ini', rp(keluar), dl(keluar, pkeluar, true)) + k('k3', 'bi-bank', 'Saldo Bersih Kas (Net)', rp(allIn - allOut + saldoAwalKas()), '<span class="delta ' + (allIn - allOut + saldoAwalKas() < 0 ? 'neg' : '') + '">' + (allIn - allOut + saldoAwalKas() >= 0 ? 'Surplus' : 'Defisit') + ' · buku kas utama</span>') + k('k4', 'bi-exclamation-lg', 'Tunggakan Aktif <span class="st Belum" style="margin-left:6px">' + mn + ' siswa</span>', rp(pi), '<span class="delta neg">Perlu ditagih</span>');
   // Tren 4 bulan
   const ms = [3, 2, 1, 0].map(i => prevYm(ym, i)), din = ms.map(sumIn), dout = ms.map(sumOut), dark = document.documentElement.dataset.theme === 'dark', tc = dark ? '#93A79C' : '#5F6B64', gc = dark ? '#26352D' : '#E1E8E4';
   if (CH.tren) CH.tren.destroy();
@@ -875,6 +875,8 @@ function sukDel(i) { P.suk.splice(i, 1); renderSuk(); calcTotal(); payDraftSave(
 function sukSet(i, k, v) { P.suk[i][k] = v; payDraftSave(); }
 function sukAmt(i, el) { const v = num(el.value); P.suk[i].jml = v; el.value = v ? v.toLocaleString('id-ID') : ''; calcTotal(); payDraftSave(); }
 function setDonor(on) { P.donor = on; $('pDonBox').classList.toggle('hide', !on); if (on) { P.sid = null; P.sel = {}; $('pStu').innerHTML = ''; $('spi_pay').value = ''; if (!P.suk.length) P.suk.push({ id_jenis: sukJenis()[0].id_jenis, jml: 0 }); } renderBills(); renderSuk(); calcTotal(); payDraftSave(); }
+/** jenis yang dapat ditagihkan di muka dari kasir: semua jenis aktif yang berupa tagihan (bulanan atau non-bulanan; per siswa atau per wali), tanpa sukarela & seragam */
+const jenisDimuka = () => S.m.jenis.filter(jj => jj.sifat !== 'sukarela' && jj.status_aktif !== 'Nonaktif' && jj.id_jenis !== 'J-SRG');
 const jenisBulanan = () => S.m.jenis.filter(jj => jj.sifat !== 'sukarela' && jj.periode === 'bulanan' && jj.basis_tagihan === 'per siswa' && jj.status_aktif !== 'Nonaktif' && jj.id_jenis !== 'J-SRG');
 /** pilihan cepat (semester ganjil/genap/semua) dan tombol "bayar di muka" di atas daftar tagihan */
 function bayarMuka(bs) {
@@ -882,7 +884,7 @@ function bayarMuka(bs) {
   bs.forEach(r => { if (isBln(r.t.periode) && !r.perWali && jb.some(jj => jj.id_jenis === r.t.id_jenis)) (by[r.t.id_jenis] = by[r.t.id_jenis] || []).push(r); });
   Object.keys(by).forEach(jid => { const mine = by[jid], gj = mine.filter(r => +r.t.periode.slice(5) >= 7).length, gn = mine.length - gj; if (mine.length < 2) return;
     out.push('<span class="muted sm">Pilih cepat ' + esc(jenisNm(jid)) + ':</span>' + (gj ? '<button class="btn sm" onclick="selSem(\'' + jid + '\',\'ganjil\')">Sem. ganjil (' + gj + ')</button>' : '') + (gn ? '<button class="btn sm" onclick="selSem(\'' + jid + '\',\'genap\')">Sem. genap (' + gn + ')</button>' : '') + '<button class="btn sm" onclick="selSem(\'' + jid + '\',\'semua\')">Semua (' + mine.length + ')</button>'); });
-  if (jb.length && can.bayar()) out.push('<button class="btn sm" onclick="dmForm()"><i class="bi bi-calendar-plus"></i>Tagih bulan berikutnya (bayar di muka)</button>');
+  if (jenisDimuka().length && can.bayar()) out.push('<button class="btn sm" onclick="dmForm()"><i class="bi bi-calendar-plus"></i>Tagih di muka (bayar di awal)</button>');
   return out.length ? '<div class="row wrap" style="gap:6px;margin:4px 0 8px">' + out.join('') + '</div>' : '';
 }
 function selSem(jid, sem) {
@@ -890,13 +892,18 @@ function selSem(jid, sem) {
   renderBills(); payDraftSave();
 }
 const dmAkhirTA = ym => { const ta = taOf(ym); return ta ? ta.slice(5) + '-06' : ym; };
+const dmAwal = jid => { const ada = tagihanSiswa(P.sid).filter(r => r.t.id_jenis === jid && isBln(r.t.periode)).map(r => r.t.periode).sort(), last = ada[ada.length - 1]; return last ? (() => { let y = +last.slice(0, 4), m = +last.slice(5) + 1; if (m > 12) { m = 1; y++; } return y + '-' + ('0' + m).slice(-2); })() : (S.bulan || ''); };
 function dmForm() {
-  const jb = jenisBulanan(); if (!P.sid || !jb.length) return; const jid0 = (jb.find(x => x.id_jenis === 'J-SPP') || jb[0]).id_jenis;
-  const ada = tagihanSiswa(P.sid).filter(r => r.t.id_jenis === jid0 && isBln(r.t.periode)).map(r => r.t.periode).sort(), last = ada[ada.length - 1];
-  const nx = last ? (() => { let y = +last.slice(0, 4), m = +last.slice(5) + 1; if (m > 12) { m = 1; y++; } return y + '-' + ('0' + m).slice(-2); })() : (S.bulan || '');
-  const sd = dmAkhirTA(nx) >= nx ? dmAkhirTA(nx) : nx;
-  openModal('Tagih bulan berikutnya (bayar di muka)', '<p class="muted" style="margin-top:0">Untuk siswa yang membayar <b>satu semester / setahun di awal</b>: sistem membuat tagihan bulan-bulan yang belum ada (sesuai tarif kelas dan keringanan), lalu otomatis dicentang agar bisa langsung dibayar dalam <b>satu kwitansi</b>.</p><label class="l" for="dmJ">Jenis iuran</label><select class="in" id="dmJ">' + jb.map(x => '<option value="' + x.id_jenis + '" ' + (x.id_jenis === jid0 ? 'selected' : '') + '>' + esc(x.nama) + '</option>').join('') + '</select><div class="grid g2"><div><label class="l" for="dmDari">Dari bulan</label><input class="in" type="month" id="dmDari" value="' + nx + '" oninput="dmInfo()"></div><div><label class="l" for="dmSampai">Sampai bulan</label><input class="in" type="month" id="dmSampai" value="' + sd + '" oninput="dmInfo()"></div></div><div class="row wrap" style="gap:6px;margin-top:8px"><button class="btn sm" type="button" onclick="dmPreset(\'ta\')">Sisa tahun ajaran</button><button class="btn sm" type="button" onclick="dmPreset(\'ganjil\')">Sampai Desember</button><button class="btn sm" type="button" onclick="dmPreset(\'genap\')">Sampai Juni</button><button class="btn sm" type="button" onclick="dmPreset(\'12\')">12 bulan</button></div><div id="dmInfo" class="hint" style="margin-top:10px"></div><div class="errmsg hide" id="dmErr"></div>',
-    '<button class="btn" onclick="closeModal()">Batal</button><button class="btn pri" id="dmGo" onclick="dmGo()"><i class="bi bi-calendar-plus"></i>Buat tagihan</button>'); dmInfo();
+  const jd = jenisDimuka(); if (!P.sid || !jd.length) return; const jid0 = (jd.find(x => x.id_jenis === 'J-SPP') || jd[0]).id_jenis, nx = dmAwal(jid0), sd = dmAkhirTA(nx) >= nx ? dmAkhirTA(nx) : nx;
+  openModal('Tagih di muka (bayar di awal)', '<p class="muted" style="margin-top:0">Untuk siswa yang membayar <b>lebih awal</b>, sebelum tagihannya ada: sistem membuat tagihan yang belum ada (sesuai tarif kelas dan keringanan), lalu otomatis dicentang agar bisa langsung dibayar dalam <b>satu kwitansi</b>. Berlaku untuk semua jenis tagihan. Infak sukarela dicatat lewat Opsi tambahan, seragam lewat tab Seragam.</p><label class="l" for="dmJ">Jenis pembayaran</label><select class="in" id="dmJ" onchange="dmJenis()">' + jd.map(x => '<option value="' + x.id_jenis + '" ' + (x.id_jenis === jid0 ? 'selected' : '') + '>' + esc(x.nama) + ' — ' + (x.periode === 'bulanan' ? 'bulanan' : 'sekali/tahunan') + '</option>').join('') + '</select><div id="dmBlnBox"><div class="grid g2"><div><label class="l" for="dmDari">Dari bulan</label><input class="in" type="month" id="dmDari" value="' + nx + '" oninput="dmInfo()"></div><div><label class="l" for="dmSampai">Sampai bulan</label><input class="in" type="month" id="dmSampai" value="' + sd + '" oninput="dmInfo()"></div></div><div class="row wrap" style="gap:6px;margin-top:8px"><button class="btn sm" type="button" onclick="dmPreset(\'ta\')">Sisa tahun ajaran</button><button class="btn sm" type="button" onclick="dmPreset(\'ganjil\')">Sampai Desember</button><button class="btn sm" type="button" onclick="dmPreset(\'genap\')">Sampai Juni</button><button class="btn sm" type="button" onclick="dmPreset(\'12\')">12 bulan</button></div></div><div id="dmInfo" class="hint" style="margin-top:10px"></div><div class="errmsg hide" id="dmErr"></div>',
+    '<button class="btn" onclick="closeModal()">Batal</button><button class="btn pri" id="dmGo" onclick="dmGo()"><i class="bi bi-calendar-plus"></i>Buat tagihan</button>'); dmJenis();
+}
+/** ganti jenis di dialog: bulanan menampilkan rentang bulan; non-bulanan hanya tahun ajaran aktif */
+function dmJenis() {
+  const jid = $('dmJ').value, j = S.m.jenis.find(x => x.id_jenis === jid); if (!j) return;
+  $('dmBlnBox').classList.toggle('hide', j.periode !== 'bulanan');
+  if (j.periode === 'bulanan') { const nx = dmAwal(jid); $('dmDari').value = nx; $('dmSampai').value = dmAkhirTA(nx) >= nx ? dmAkhirTA(nx) : nx; }
+  dmInfo();
 }
 function dmBulan() { const a = $('dmDari').value, b = $('dmSampai').value, out = []; if (!/^\d{4}-\d{2}$/.test(a) || !/^\d{4}-\d{2}$/.test(b) || a > b) return out; let y = +a.slice(0, 4), m = +a.slice(5); while ((y + '-' + ('0' + m).slice(-2)) <= b && out.length < 25) { out.push(y + '-' + ('0' + m).slice(-2)); m++; if (m > 12) { m = 1; y++; } } return out; }
 function dmPreset(k) {
@@ -905,16 +912,20 @@ function dmPreset(k) {
   $('dmSampai').value = e < a ? a : e; dmInfo();
 }
 function dmInfo() {
-  const L = dmBulan(), e = $('dmInfo'), jid = $('dmJ').value; if (!e) return; if (!L.length) { e.textContent = 'Pilih rentang bulan yang valid.'; return; }
+  const e = $('dmInfo'), jid = $('dmJ').value, jj = S.m.jenis.find(x => x.id_jenis === jid); if (!e || !jj) return;
+  if (jj.periode !== 'bulanan') { const ta = String(S.cfg.tahunAktif || ''), ada = tagihanSiswa(P.sid).some(r => r.t.id_jenis === jid && String(r.t.periode) === ta); e.innerHTML = 'Tagihan <b>' + esc(jj.nama) + '</b> untuk tahun ajaran <b>' + esc(ta || '—') + '</b> dibuat untuk ' + (jj.basis_tagihan === 'per wali' ? '<b>wali siswa ini</b> (memperhitungkan semua anaknya)' : '<b>siswa ini saja</b>') + (ada ? ' — <span style="color:var(--tunggak)">tagihannya sudah ada; langsung centang di daftar tagihan.</span>' : '.'); return; }
+  const L = dmBulan(); if (!L.length) { e.textContent = 'Pilih rentang bulan yang valid.'; return; }
   const ada = new Set(tagihanSiswa(P.sid).filter(r => r.t.id_jenis === jid).map(r => r.t.periode)), baru = L.filter(x => !ada.has(x));
   e.innerHTML = '<b>' + L.length + ' bulan</b> (' + rentangBln(L) + ') · ' + baru.length + ' tagihan baru akan dibuat' + (L.length - baru.length ? ', ' + (L.length - baru.length) + ' sudah ada' : '') + (L.length > 12 ? ' · <span style="color:var(--tunggak)">maksimal 12 bulan</span>' : '') + '.';
 }
 function dmGo() {
-  const L = dmBulan(), er = m => { $('dmErr').textContent = m; $('dmErr').classList.remove('hide'); }; if (!L.length) return er('Pilih rentang bulan yang valid.'); if (L.length > 12) return er('Maksimal 12 bulan sekaligus.');
-  const jid = $('dmJ').value, b = $('dmGo'); b.disabled = true;
-  api('buatTagihanDimuka', P.sid, jid, L[0], L[L.length - 1]).then(r => {
+  const er = m => { $('dmErr').textContent = m; $('dmErr').classList.remove('hide'); }, jid = $('dmJ').value, jj = S.m.jenis.find(x => x.id_jenis === jid); if (!jj) return;
+  const bln = jj.periode === 'bulanan', ta = String(S.cfg.tahunAktif || ''); let L = [];
+  if (bln) { L = dmBulan(); if (!L.length) return er('Pilih rentang bulan yang valid.'); if (L.length > 12) return er('Maksimal 12 bulan sekaligus.'); }
+  const b = $('dmGo'); b.disabled = true;
+  api('buatTagihanDimuka', P.sid, jid, bln ? L[0] : ta, bln ? L[L.length - 1] : '').then(r => {
     b.disabled = false; if (!r.success) return er(r.message); setLive(r.data.live); closeModal();
-    tagihanSiswa(P.sid).filter(x => x.t.id_jenis === jid && isBln(x.t.periode) && x.t.periode >= L[0] && x.t.periode <= L[L.length - 1] && x.sisa > 0 && !x.perWali).forEach(x => { P.sel[x.t.id_tagihan] = x.sisa; });
+    tagihanSiswa(P.sid).filter(x => x.t.id_jenis === jid && x.sisa > 0 && (bln ? (isBln(x.t.periode) && x.t.periode >= L[0] && x.t.periode <= L[L.length - 1] && !x.perWali) : String(x.t.periode) === ta)).forEach(x => { P.sel[x.t.id_tagihan] = x.sisa; });
     renderBills(); payDraftSave(); toast(r.message + (Object.keys(P.sel).length ? ' Sudah dicentang — periksa tanggal & metode, lalu Simpan.' : ''));
   }).catch(e => { b.disabled = false; er(e.message || 'Gagal.'); });
 }
@@ -1258,6 +1269,7 @@ const dOf = s => String(s || '').slice(0, 10);
 const bkBelakangan = (tgl, waktu) => !!waktu && dOf(waktu) !== dOf(tgl);
 const bkPos = p => { const t = S.ix.tg[p.id_tagihan]; return t ? jenisNm(t.id_jenis) : 'Lainnya'; };
 const bkTambah = (o, k, n) => { o[k] = (o[k] || 0) + n; };
+const saldoAwalKas = () => Number(S.cfg.saldoAwal) || 0;
 const bkAkses = () => !!S.user && ['Super Admin', 'Bendahara', 'Kepala Madrasah', 'Wali Kelas'].includes(S.user.peran);
 /** Wali Kelas = pelihat saja, hanya pembayaran siswa kelas yang diampu (server sudah menyaring daftar siswa; baris saudara kandung di kelas lain & tagihan per-wali dibuang), tanpa pengeluaran/saldo/cetak */
 const bkWali = () => !!S.user && S.user.peran === 'Wali Kelas';
@@ -1266,7 +1278,7 @@ const bkGroups = () => groupKwitansi(false, bkWali() ? bkBaris() : undefined);
 const bkPengeluaran = () => bkWali() ? [] : S.live.pengeluaran;
 const bkTolak = () => toast('Buku Kas Kelas hanya untuk dilihat.', 'err');
 function bkSaldoSebelum(iso) {
-  let a = 0; bkBaris().forEach(p => { if (p.status === 'aktif' && dOf(p.tanggal) < iso) a += Number(p.jumlah); });
+  let a = saldoAwalKas(); bkBaris().forEach(p => { if (p.status === 'aktif' && dOf(p.tanggal) < iso) a += Number(p.jumlah); });
   bkPengeluaran().forEach(x => { if (x.status === 'aktif' && dOf(x.tanggal) < iso) a -= Number(x.jumlah); });
   return a;
 }
@@ -1442,7 +1454,7 @@ function mSave(id) {
 function mNon(id) { const sp = MS.siswa, r = S.m.siswa.find(x => x.id_siswa === id); if (!r) return; closeModal(); const old = r.status_aktif; r.status_aktif = 'Nonaktif'; mTable(); api('nonaktifkanMaster', 'Siswa', id).then(x => { if (!x.success) { r.status_aktif = old; mTable(); toast(x.message, 'err'); } else toast('Siswa dinonaktifkan.'); }); }
 function mJenis() {
   const ta = S.cfg.tahunAktif || '', ks = S.m.kelas, js = S.m.jenis.filter(x => x.id_jenis !== 'J-SRG');
-  $('mBodyX').innerHTML = '<div id="tfBanner">' + tarifBanner() + '</div><div class="row wrap" style="justify-content:space-between;margin-bottom:12px"><div class="muted sm">Tarif T.A. <b>' + esc(ta) + '</b> per kelas — ubah langsung di tabel, tersimpan otomatis. <b>Tarif hanya dipakai saat tagihan dibuat</b>; tagihan yang sudah ada tidak berubah sendiri (lihat kotak kuning bila ada selisih). Seragam dikelola di tab Item Seragam.</div><button class="btn pri" onclick="jForm()"><i class="bi bi-plus-lg"></i>Tambah Jenis Pembayaran</button></div><div class="card tight"><div class="tw"><table class="t"><thead><tr><th>Jenis Pembayaran</th><th>Status</th>' + ks.map(k => '<th class="right">Kelas ' + esc(k.nama_kelas) + '</th>').join('') + '<th></th></tr></thead><tbody>' + (js.length ? js.map(j => { const off = j.status_aktif === 'Nonaktif'; return '<tr style="' + (off ? 'opacity:.55' : '') + '"><td><b>' + esc(j.nama) + '</b><br><span class="muted sm">' + (j.sifat === 'sukarela' ? '<b>Sukarela</b> — nominal bebas, tanpa tagihan' : esc(j.basis_tagihan) + ' · ' + esc(j.periode)) + (j.keterangan ? ' · ' + esc(j.keterangan) : '') + '</span></td><td>' + stPill(off ? 'Dibatalkan' : 'Lunas', off ? 'Nonaktif' : 'Aktif') + '</td>' + ks.map(k => { if (j.sifat === 'sukarela') return '<td class="muted right">—</td>'; const t = S.m.tarif.find(x => x.id_jenis === j.id_jenis && x.id_kelas === k.id_kelas && String(x.tahun_ajaran) === ta); return '<td><input class="in mono" style="text-align:right;min-width:96px" inputmode="numeric" value="' + (t ? Number(t.nominal).toLocaleString('id-ID') : '') + '" aria-label="Tarif ' + esc(j.nama) + ' kelas ' + esc(k.nama_kelas) + '" onchange="saveTarif(\'' + j.id_jenis + '\',\'' + k.id_kelas + '\',this)"></td>'; }).join('') + '<td class="right nowrap"><button class="btn sm" aria-label="Ubah" onclick="jForm(\'' + j.id_jenis + '\')"><i class="bi bi-pencil"></i></button> <button class="btn sm danger" aria-label="Hapus" title="Hapus jenis" onclick="jHapus(\'' + j.id_jenis + '\')"><i class="bi bi-trash"></i></button></td></tr>'; }).join('') : '<tr><td colspan="' + (ks.length + 3) + '">' + emptyBox('bi-cash-coin', 'Belum ada jenis pembayaran.') + '</td></tr>') + '</tbody></table></div></div>';
+  $('mBodyX').innerHTML = '<div id="tfBanner">' + tarifBanner() + '</div><div class="row wrap" style="justify-content:space-between;margin-bottom:12px"><div class="muted sm">Tarif T.A. <b>' + esc(ta) + '</b> per kelas — ubah langsung di tabel, tersimpan otomatis. <b>Tarif hanya dipakai saat tagihan dibuat</b>; tagihan yang sudah ada tidak berubah sendiri (lihat kotak kuning bila ada selisih). Seragam dikelola di tab Item Seragam.</div><button class="btn pri" onclick="jForm()"><i class="bi bi-plus-lg"></i>Tambah Jenis Pembayaran</button></div><div class="card tight"><div class="tw"><table class="t"><thead><tr><th>Jenis Pembayaran</th><th>Status</th>' + ks.map(k => '<th class="right">Kelas ' + esc(k.nama_kelas) + '</th>').join('') + '<th></th></tr></thead><tbody>' + (js.length ? js.map(j => { const off = j.status_aktif === 'Nonaktif'; return '<tr style="' + (off ? 'opacity:.55' : '') + '"><td><b>' + esc(j.nama) + '</b><br><span class="muted sm">' + (j.sifat === 'sukarela' ? '<b>Sukarela</b> — nominal bebas, tanpa tagihan' : esc(j.basis_tagihan) + ' · ' + esc(j.periode)) + (j.keterangan ? ' · ' + esc(j.keterangan) : '') + '</span></td><td>' + stPill(off ? 'Dibatalkan' : 'Lunas', off ? 'Nonaktif' : 'Aktif') + '</td>' + ks.map(k => { if (j.sifat === 'sukarela') return '<td class="muted right">—</td>'; const t = S.m.tarif.find(x => x.id_jenis === j.id_jenis && x.id_kelas === k.id_kelas && String(x.tahun_ajaran) === ta); return '<td><input class="in mono" style="text-align:right;min-width:96px" inputmode="numeric" value="' + (t ? Number(t.nominal).toLocaleString('id-ID') : '') + '" aria-label="Tarif ' + esc(j.nama) + ' kelas ' + esc(k.nama_kelas) + '" onchange="saveTarif(\'' + j.id_jenis + '\',\'' + k.id_kelas + '\',this)"></td>'; }).join('') + '<td class="right nowrap"><button class="btn sm" aria-label="Ubah" onclick="jForm(\'' + j.id_jenis + '\')"><i class="bi bi-pencil"></i></button> ' + (j.sifat === 'sukarela' || j.id_jenis === 'J-SRG' ? '' : '<button class="btn sm" aria-label="Hapus tagihan belum dibayar" title="Hapus tagihan yang belum dibayar…" onclick="htForm(\'' + j.id_jenis + '\')"><i class="bi bi-eraser"></i></button> ') + '<button class="btn sm danger" aria-label="Hapus" title="Hapus jenis" onclick="jHapus(\'' + j.id_jenis + '\')"><i class="bi bi-trash"></i></button></td></tr>'; }).join('') : '<tr><td colspan="' + (ks.length + 3) + '">' + emptyBox('bi-cash-coin', 'Belum ada jenis pembayaran.') + '</td></tr>') + '</tbody></table></div></div>';
 }
 const mTarif = mJenis;
 function jForm(id) {
@@ -1457,6 +1469,27 @@ function jForm(id) {
     '<button class="btn" onclick="closeModal()">Batal</button>' + (id ? '<button class="btn danger" onclick="jHapus(\'' + id + '\')"><i class="bi bi-trash"></i>Hapus</button>' : '') + '<button class="btn pri" onclick="jSave(\'' + (id || '') + '\')">Simpan</button>');
 }
 function jSifat() { const s = $('jSf').value === 'sukarela'; document.querySelectorAll('.jw').forEach(e => e.classList.toggle('hide', s)); }
+/** Hapus tagihan yang belum dibayar (kegiatan belum terlaksana) — Super Admin; pratinjau dulu, konfirmasi ketik, cadangan otomatis di server */
+function htForm(jid) {
+  const j = S.m.jenis.find(x => x.id_jenis === jid); if (!j) return;
+  const ps = [...new Set(S.live.tagihan.filter(t => t.id_jenis === jid).map(t => String(t.periode)))].sort();
+  openModal('Hapus tagihan belum dibayar — ' + esc(j.nama), '<div class="note" style="background:var(--tunggak-bg);align-items:flex-start"><i class="bi bi-exclamation-triangle"></i><span>Hanya tagihan yang <b>belum dibayar sama sekali</b> yang dihapus. Yang sudah dibayar, dicicil, atau pernah dibayar lalu dibatalkan <b>tidak disentuh</b>; iuran bulanan pada bulan yang sudah lewat juga dipertahankan. <b>Cadangan Spreadsheet dibuat otomatis</b> sebelum menghapus. Tagihan dapat dibuat lagi nanti; siswa yang sudah punya tagihan dilewati.</span></div><label class="l" for="htP" style="margin-top:12px">Periode</label><select class="in" id="htP" onchange="$(\'htHasil\').innerHTML=\'\'"><option value="semua">Semua periode</option>' + ps.map(p => '<option value="' + esc(p) + '">' + esc(isBln(p) ? bulanLbl(p) : p) + '</option>').join('') + '</select><div style="margin-top:10px"><button class="btn" id="htCek" onclick="htPratinjau(\'' + jid + '\')"><i class="bi bi-search"></i>Lihat pratinjau</button></div><div id="htHasil" style="margin-top:12px"></div><div class="errmsg hide" id="htErr"></div>', '<button class="btn" onclick="closeModal()">Tutup</button>');
+}
+function htPratinjau(jid) {
+  const b = $('htCek'); b.disabled = true; $('htErr').classList.add('hide');
+  api('hapusTagihanBelumBayar', jid, $('htP').value, 'pratinjau').then(r => {
+    b.disabled = false; if (!r.success) { $('htErr').textContent = r.message; $('htErr').classList.remove('hide'); return; }
+    const d = r.data, n = d.jumlah, per = Object.keys(d.perPeriode).sort().map(p => esc(isBln(p) ? bulanLbl(p) : p) + ': ' + d.perPeriode[p]).join(' · ');
+    $('htHasil').innerHTML = '<div class="card" style="box-shadow:none"><div><b>' + n + '</b> tagihan <b>' + esc(d.jenis) + '</b> akan dihapus' + (per ? ' <span class="muted sm">(' + per + ')</span>' : '') + '.</div><div class="muted sm" style="margin-top:6px">Dipertahankan: ' + d.sudahDibayar + ' sudah dibayar/pernah ada pembayaran' + (d.bulanLewat ? ', ' + d.bulanLewat + ' bulan yang sudah lewat' : '') + (d.lainnya ? ', ' + d.lainnya + ' berstatus lain (mis. lunas/bebas)' : '') + '.</div>' + (n ? '<label class="l" for="htK" style="margin-top:12px">Ketik <b class="mono">HAPUS ' + n + '</b> untuk melanjutkan</label><input class="in mono" id="htK" autocomplete="off" oninput="$(\'htGo\').disabled = this.value.trim().toUpperCase() !== \'HAPUS ' + n + '\'"><div style="margin-top:10px"><button class="btn danger" id="htGo" disabled onclick="htHapus(\'' + jid + '\',' + n + ')"><i class="bi bi-trash"></i>Hapus ' + n + ' tagihan</button></div>' : '<div class="muted" style="margin-top:8px">Tidak ada tagihan yang dapat dihapus.</div>') + '</div>';
+  }).catch(e => { b.disabled = false; $('htErr').textContent = e.message || 'Gagal.'; $('htErr').classList.remove('hide'); });
+}
+function htHapus(jid, n) {
+  const b = $('htGo'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Membuat cadangan & menghapus…';
+  api('hapusTagihanBelumBayar', jid, $('htP').value, 'hapus', n).then(r => {
+    if (!r.success) { b.disabled = false; b.innerHTML = '<i class="bi bi-trash"></i>Hapus ' + n + ' tagihan'; $('htErr').textContent = r.message; $('htErr').classList.remove('hide'); return; }
+    setLive(r.data.live); closeModal(); toast(r.message); if ($('mBodyX')) mJenis();
+  }).catch(e => { b.disabled = false; $('htErr').textContent = e.message || 'Gagal.'; $('htErr').classList.remove('hide'); });
+}
 function jHapus(id) {
   const j = S.m.jenis.find(x => x.id_jenis === id); if (!j) return; const n = S.live.tagihan.filter(t => t.id_jenis === id).length;
   if (n) return openModal('Jenis “' + j.nama + '” tidak dapat dihapus', '<div class="note" style="background:var(--sebagian-bg);align-items:flex-start"><i class="bi bi-info-circle"></i><span>Jenis ini sudah dipakai pada <b>' + n + ' tagihan</b>. Menghapusnya akan merusak riwayat dan kwitansi, jadi hanya bisa <b>dinonaktifkan</b>: tidak muncul lagi untuk tagihan/transaksi baru, riwayat tetap utuh.</span></div>', '<button class="btn" onclick="closeModal()">Tutup</button>' + (j.status_aktif === 'Nonaktif' ? '' : '<button class="btn pri" onclick="jNonaktif(\'' + id + '\')">Nonaktifkan</button>'));
@@ -1538,7 +1571,7 @@ function pRender(o) {
   } else if (PT.tab === 'pengguna') {
     body = resetBanner() + '<div class="note"><i class="bi bi-info-circle"></i><span>Masuk memakai <b>username + password</b>. Akun baru mendapat password sementara yang wajib diganti saat masuk pertama. Berikan username &amp; password sementara langsung kepada yang bersangkutan.</span></div><div class="card tight"><div class="row" style="padding:8px 16px 12px;justify-content:space-between"><h3>Akun Pengguna</h3><button class="btn pri sm" onclick="uForm()"><i class="bi bi-plus-lg"></i>Tambah Akun</button></div><div class="tw"><table class="t" style="min-width:560px"><thead><tr><th>Username &amp; Nama</th><th>Peran</th><th>Kelas</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>' + (S.m.pengguna || []).map(u => '<tr><td><b class="mono">' + esc(u.username) + '</b><br><span class="muted sm">' + esc(u.nama) + '</span>' + (u.minta_reset ? ' <span class="st Belum" style="text-transform:none">Minta reset</span>' : '') + '</td><td>' + esc(u.peran) + '</td><td class="sm">' + kelasList(u.kelas_diampu) + '</td><td>' + stPill(u.status_aktif === 'Nonaktif' ? 'Dibatalkan' : 'Lunas', u.status_aktif === 'Nonaktif' ? 'Nonaktif' : 'Aktif') + (u.punya_password ? (u.wajib_ganti === 'ya' ? ' <span class="st Wali" style="text-transform:none">Belum ganti pw</span>' : '') : ' <span class="st Sebagian" style="text-transform:none">Belum ada password</span>') + ttdBadge(u) + '</td><td class="right nowrap"><button class="btn sm" aria-label="Ubah" onclick="uForm(\'' + esc(u.username) + '\')"><i class="bi bi-pencil"></i></button> <button class="btn sm" aria-label="Reset password" title="Reset password" onclick="resetPw(\'' + esc(u.username) + '\')"><i class="bi bi-key"></i></button>' + (u.username === S.user.username ? '' : ' <button class="btn sm danger" aria-label="Hapus akun" title="Hapus akun" onclick="hapusAkunForm(\'' + esc(u.username) + '\')"><i class="bi bi-trash"></i></button>') + '</td></tr>').join('') + '</tbody></table></div></div>';
   } else if (PT.tab === 'format') {
-    body = '<div class="card" style="max-width:640px"><h3>Format &amp; Pesan</h3>' + cfgIn('tahunAktif', 'Tahun ajaran aktif', '2026/2027') + cfgIn('format_kwitansi', 'Format nomor kwitansi', 'KW/{YYYY}/{MM}/') + '<label class="l" for="cf_templateWA">Templat pesan pengingat WhatsApp</label><textarea class="in" id="cf_templateWA" style="min-height:150px">' + esc(S.cfg.templateWA || '') + '</textarea><div class="hint">Placeholder: <span class="mono">{wali} {siswa} {kelas} {daftar}</span> — {daftar} berisi jenis biaya belum lunas tanpa nominal.</div><button class="btn pri" style="margin-top:14px" onclick="saveCfgKeys([\'tahunAktif\',\'format_kwitansi\',\'templateWA\'])"><i class="bi bi-save"></i>Simpan</button></div>';
+    body = '<div class="card" style="max-width:640px"><h3>Format &amp; Pesan</h3>' + cfgIn('tahunAktif', 'Tahun ajaran aktif', '2026/2027') + cfgIn('format_kwitansi', 'Format nomor kwitansi', 'KW/{YYYY}/{MM}/') + cfgIn('saldoAwal', 'Saldo awal kas (Rp)', '0') + '<div class="hint">Uang kas yang sudah ada <b>sebelum transaksi pertama</b> dicatat di SADaM (angka bulat, tanpa titik). Dipakai pada kartu Saldo Bersih Kas di Dashboard dan saldo di Buku Kas Umum.</div>' + '<label class="l" for="cf_templateWA">Templat pesan pengingat WhatsApp</label><textarea class="in" id="cf_templateWA" style="min-height:150px">' + esc(S.cfg.templateWA || '') + '</textarea><div class="hint">Placeholder: <span class="mono">{wali} {siswa} {kelas} {daftar}</span> — {daftar} berisi jenis biaya belum lunas tanpa nominal.</div><button class="btn pri" style="margin-top:14px" onclick="saveCfgKeys([\'tahunAktif\',\'format_kwitansi\',\'saldoAwal\',\'templateWA\'])"><i class="bi bi-save"></i>Simpan</button></div>';
   } else {
     body = '<div class="card" style="max-width:520px"><h3>Sistem</h3><p class="muted">Salin seluruh spreadsheet ke folder Drive madrasah sebagai cadangan. Disarankan dilakukan rutin (atau pasang trigger mingguan).</p><button class="btn" onclick="doBackup()"><i class="bi bi-cloud-arrow-up"></i>Cadangkan ke Drive Sekarang</button></div>';
   }
@@ -1891,7 +1924,8 @@ function mbSave() {
 function kopPreview() { const c = Object.assign({}, S.cfg); ['kop1', 'kop2', 'namaMadrasah', 'alamat'].forEach(k => { const e = $('cf_' + k); if (e) c[k] = e.value; }); $('kopPrev').innerHTML = kopHTMLFrom(c) + '<div style="text-align:center;font-size:12px;color:#555">— isi dokumen —</div>'; }
 function pickWarna(v) { applyBrand(v); const i = $('cf_warnaUtama'); if (i) i.value = v; document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('on', s.style.background && s.getAttribute('aria-label') === 'Warna ' + v)); }
 function saveCfgKeys(keys) {
-  const o = {}; keys.forEach(k => { const e = $('cf_' + k); if (e) o[k] = e.value.trim(); }); const snap = Object.assign({}, S.cfg); Object.assign(S.cfg, o); $('taLbl').textContent = 'T.A. ' + (S.cfg.tahunAktif || ''); applyBrand(); persist(); toast('Pengaturan disimpan.');
+  const o = {}; keys.forEach(k => { const e = $('cf_' + k); if (e) o[k] = e.value.trim(); });
+  if (o.saldoAwal !== undefined) { o.saldoAwal = String(o.saldoAwal).replace(/[.\s]/g, ''); if (!/^-?\d{0,13}$/.test(o.saldoAwal)) { toast('Saldo awal harus berupa angka bulat (rupiah).', 'err'); return; } } const snap = Object.assign({}, S.cfg); Object.assign(S.cfg, o); $('taLbl').textContent = 'T.A. ' + (S.cfg.tahunAktif || ''); applyBrand(); persist(); toast('Pengaturan disimpan.');
   api('saveConfig', o).then(r => { if (!r.success) { S.cfg = snap; applyBrand(); toast(r.message, 'err'); } }).catch(e => { S.cfg = snap; applyBrand(); toast(e.message, 'err'); });
 }
 function saveBrand() {
