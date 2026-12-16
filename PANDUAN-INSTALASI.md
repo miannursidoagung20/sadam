@@ -53,7 +53,7 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | 1 | Buka alamat GitHub Pages | layar masuk tampil (dengan foto latar bila sudah diatur) |
 | 2 | Klik **Cek koneksi server** | hijau, "sinkron", waktu respons tertera |
 | 3 | Login Super Admin | Dashboard tampil dengan data yang sama seperti di Blogger |
-| 4 | Dialog **Tampilan** | tertulis `SADaM v2.8 · server v2.1` (versi tampilan boleh lebih baru dari server) |
+| 4 | Dialog **Tampilan** | tertulis `SADaM v2.9 · server v2.2` (versi tampilan boleh lebih baru dari server) |
 | 5 | Catat satu pembayaran uji → buka kwitansi | kwitansi tampil, nomor berurutan |
 | 6 | Cetak kwitansi | jendela cetak terbuka, tata letak sama |
 | 7 | Buka Laporan Bulanan | angka sama dengan di Blogger |
@@ -125,6 +125,29 @@ Menu **☰ → Buku Kas Umum**, dan di HP juga tombol **Buku Kas** di menu bawah
 - **Hapus tagihan belum dibayar** (Super Admin): Data Master → Jenis Pembayaran & Tarif → ikon penghapus (🧽) pada jenis yang dimaksud. Pilih periode → **Lihat pratinjau** → ketik `HAPUS n` → hapus. Hanya tagihan yang **belum dibayar sama sekali** yang terhapus; yang sudah dibayar, dicicil, atau pernah dibayar lalu dibatalkan tetap ada. Iuran bulanan pada **bulan yang sudah lewat tidak dapat dihapus** (itu tunggakan nyata). **Cadangan Spreadsheet dibuat otomatis** sebelum menghapus, dan tindakannya tercatat di Log Audit. Tagihan bisa dibuat lagi nanti lewat "Buat Tagihan"; siswa yang sudah punya tagihan dilewati.
 - **Saldo awal kas:** Pengaturan → Format & Pesan → *Saldo awal kas (Rp)*, angka bulat tanpa titik. Dipakai pada Saldo Bersih Kas (Dashboard) dan saldo Buku Kas Umum.
 - **Alat pemulihan** untuk pemilik (dijalankan dari editor Apps Script): lihat **PANDUAN-PEMULIHAN.md**.
+
+---
+## Bagian J — Peran Admin (backend 2.2, frontend 2.9)
+Peran **Admin** (tata usaha) mengelola data induk dan akun Wali Kelas, serta boleh **melihat** keuangan, tanpa mencatat uang.
+
+| | Super Admin | Admin | Bendahara | Kepala | Wali Kelas |
+|---|---|---|---|---|---|
+| Siswa, wali, kelas, impor data siswa | ✓ | ✓ | – | – | – |
+| Jenis, tarif, keringanan, item seragam, tahun ajaran, kenaikan kelas, buat tagihan | ✓ | – | – | – | – |
+| Akun Wali Kelas (buat, ubah, reset password, hapus) | ✓ | ✓ | – | – | – |
+| Akun peran lain, Pengaturan, Log Audit, cadangan/pemulihan, tutup buku | ✓ | – | – | – | – |
+| Catat pembayaran, pengeluaran, seragam; batal/hapus kwitansi; pengingat WA | ✓ | – | ✓ (sebagian) | – | – |
+| Lihat Dashboard, Tagihan, Rekap, Laporan Bulanan, Buku Kas Umum (cetak/PDF) | ✓ | ✓ | ✓ | ✓ | kelasnya saja |
+
+**Pagar keamanan (dijaga di server, bukan hanya di tampilan):**
+- Admin **tidak dapat** membuat, mengubah, mereset, mengganti username, atau menghapus akun selain Wali Kelas, dan tidak dapat menaikkan peran siapa pun (termasuk dirinya).
+- Admin **tidak dapat** menyentuh tarif, jenis pembayaran, item seragam, atau tahun ajaran.
+- Penghapusan siswa oleh Admin **maksimal 10 per proses** (penghapusan massal tetap Super Admin). Siswa yang punya riwayat pembayaran tetap tidak dapat dihapus oleh siapa pun.
+- Admin hanya menerima daftar akun Wali Kelas dan permintaan reset milik Wali Kelas.
+
+**Cara membuat akun Admin:** Super Admin → Pengguna & Sistem → Pengguna → Tambah Akun → Peran **Admin**. Admin mendapat menu: Dashboard, Tagihan, Rekap, Buku Kas, Laporan, **Data Induk**, dan **Akun Wali Kelas**. Di HP, menu bawahnya: Beranda · Data Induk · Buku Kas · Tagihan · Rekap.
+
+**Urutan memperbarui:** (1) Cadangkan ke Drive Sekarang, (2) ganti `Kode.gs` lalu **Deploy → Manage deployments → ✏ → Version: New version → Deploy**, uji `?action=ping` harus **2.2**, (3) frontend `git push`.
 
 ---
 ## Catatan keamanan

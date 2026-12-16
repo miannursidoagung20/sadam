@@ -20,8 +20,8 @@ const bulanLbl = ym => { const t = ym.split('-'); return BLN[Number(t[1]) - 1] +
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 /** id acak (kepala acak, ekor waktu): aman dari tabrakan walau data dibuat berurutan dengan cepat */
 /** Versi berkas tampilan (JavaScript.html). Harus sama dengan APP_VERSI di Kode.gs. */
-const APP_VERSI = '2.8';   // versi tampilan (frontend)
-const API_MIN = '2.1';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
+const APP_VERSI = '2.9';   // versi tampilan (frontend)
+const API_MIN = '2.2';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
 const uuid = () => 'x' + (Math.random().toString(36) + '00000000').slice(2, 10) + Date.now().toString(36).slice(-4);
 const clone = o => JSON.parse(JSON.stringify(o));
 const initials = n => String(n || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -38,24 +38,25 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const S = { user: null, cfg: {}, m: { kelas: [], wali: [], siswa: [], jenis: [], tarif: [], seragam: [], tahun: [], pengguna: [], keringanan: [] }, live: { tagihan: [], pembayaran: [], pengeluaran: [], kwitansi: [] }, page: null, bulan: '', pending: 0, token: '', sig: [], sigKey: '', ix: {}, rendered: {}, audit: null, sent: {} };
 const NAV = [
   { g: 'OPERASIONAL' },
-  { id: 'dashboard', t: 'Dashboard', i: 'bi-grid', r: ['Super Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah'] },
+  { id: 'dashboard', t: 'Dashboard', i: 'bi-grid', r: ['Super Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah', 'Admin'] },
   { id: 'pembayaran', t: 'Pembayaran', i: 'bi-receipt', r: ['Super Admin', 'Bendahara'] },
   { id: 'seragam', hide: true, par: 'pembayaran', t: 'Seragam', i: 'bi-bag', r: ['Super Admin', 'Bendahara'] },
   { id: 'pengeluaran', t: 'Pengeluaran', i: 'bi-wallet2', r: ['Super Admin', 'Bendahara'] },
-  { id: 'tagihan', c: 'Tagihan', t: 'Tagihan & Tunggakan', i: 'bi-exclamation-circle', r: ['Super Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah'], badge: true },
+  { id: 'tagihan', c: 'Tagihan', t: 'Tagihan & Tunggakan', i: 'bi-exclamation-circle', r: ['Super Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah', 'Admin'], badge: true },
   { id: 'pengingat', c: 'Pengingat', t: 'Pengingat (WA)', i: 'bi-chat-left-text', r: ['Super Admin', 'Bendahara'] },
-  { id: 'rekap', c: 'Rekapan', t: 'Rekapan Pembayaran', i: 'bi-journal-check', r: ['Super Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah'] },
-  { id: 'bku', c: 'Buku Kas', t: 'Buku Kas Umum', i: 'bi-journal-text', r: ['Super Admin', 'Bendahara', 'Kepala Madrasah', 'Wali Kelas'] },
-  { id: 'laporan', c: 'Laporan', t: 'Laporan Bulanan', i: 'bi-file-earmark-text', r: ['Super Admin', 'Bendahara', 'Kepala Madrasah'] },
+  { id: 'rekap', c: 'Rekapan', t: 'Rekapan Pembayaran', i: 'bi-journal-check', r: ['Super Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah', 'Admin'] },
+  { id: 'bku', c: 'Buku Kas', t: 'Buku Kas Umum', i: 'bi-journal-text', r: ['Super Admin', 'Bendahara', 'Kepala Madrasah', 'Wali Kelas', 'Admin'] },
+  { id: 'laporan', c: 'Laporan', t: 'Laporan Bulanan', i: 'bi-file-earmark-text', r: ['Super Admin', 'Bendahara', 'Kepala Madrasah', 'Admin'] },
   { g: 'ADMINISTRASI', sa: true },
-  { id: 'master', t: 'Data Master', i: 'bi-database', r: ['Super Admin'] },
+  { id: 'master', t: 'Data Master', i: 'bi-database', r: ['Super Admin', 'Admin'] },
+  { id: 'akunwali', c: 'Akun Wali', t: 'Akun Wali Kelas', i: 'bi-person-badge', r: ['Admin'], badge2: true },
   { id: 'pengaturan', c: 'Pengaturan', t: 'Pengguna & Sistem', i: 'bi-person-gear', r: ['Super Admin'], badge2: true },
   { id: 'audit', t: 'Log Audit', i: 'bi-clock-history', r: ['Super Admin'] }
 ];
 const can = {
-  bayar: () => ['Super Admin', 'Bendahara'].includes(S.user.peran), batal: () => S.user.peran === 'Super Admin', master: () => S.user.peran === 'Super Admin',
+  bayar: () => ['Super Admin', 'Bendahara'].includes(S.user.peran), batal: () => S.user.peran === 'Super Admin', master: () => S.user.peran === 'Super Admin', induk: () => ['Super Admin', 'Admin'].includes(S.user.peran),
   siswaTagihan: () => ['Super Admin', 'Bendahara', 'Wali Kelas'].includes(S.user.peran),
-  cetak: () => ['Super Admin', 'Bendahara', 'Kepala Madrasah'].includes(S.user.peran),   // cetak / unduh PDF kwitansi (Wali Kelas hanya melihat)
+  cetak: () => ['Super Admin', 'Admin', 'Bendahara', 'Kepala Madrasah'].includes(S.user.peran),   // cetak / unduh PDF kwitansi (Wali Kelas hanya melihat)
   transaksiTerbaru: () => S.user.peran !== 'Wali Kelas'   // kartu "Pembayaran Terbaru" di Dashboard
 };
 
@@ -552,23 +553,25 @@ function go(p, opts) {
   if (!S.noPush && S.page !== p) { try { history.pushState({ p: p }, ''); } catch (e) {} }
   S.page = p; document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === 's-' + p));
   const pn = n.par || p; document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.p === pn)); setBnavActive(pn);
-  $('crumbNow').textContent = n.c || n.t; toggleMenu(false);
+  $('crumbNow').textContent = n.c || navLabel(n); toggleMenu(false);
   if (!S.rendered[p]) { RENDER[p](opts || {}); S.rendered[p] = 1; } else if (RENDER[p].upd) RENDER[p].upd(opts || {});
   window.scrollTo(0, 0); try { localStorage.setItem('sadam_page', p); } catch (e) {}
 }
+/** label menu menurut peran: Wali Kelas melihat "Buku Kas Kelas"; Admin melihat "Data Induk" */
+const navLabel = n => n.id === 'bku' && S.user.peran === 'Wali Kelas' ? 'Buku Kas Kelas' : (n.id === 'master' && S.user.peran === 'Admin' ? 'Data Induk' : n.t);
 function renderNav() {
   const hasT = S.user.peran !== 'Kepala Madrasah' || true;
   $('nav').innerHTML = NAV.map(n => {
-    if (n.g) return (n.sa && S.user.peran !== 'Super Admin') ? '' : '<h6>' + n.g + (n.sa ? '<span class="badge-sa">Super Admin</span>' : '') + '</h6>';
+    if (n.g) return (n.sa && !['Super Admin', 'Admin'].includes(S.user.peran)) ? '' : '<h6>' + n.g + (n.sa ? '<span class="badge-sa">' + S.user.peran + '</span>' : '') + '</h6>';
     if (n.hide || !n.r.includes(S.user.peran) || !modOn(n.id)) return '';
-    return '<a role="button" tabindex="0" data-p="' + n.id + '" onclick="go(\'' + n.id + '\')" onkeydown="if(event.key===\'Enter\')go(\'' + n.id + '\')"><i class="bi ' + n.i + '"></i><span>' + (n.id === 'bku' && S.user.peran === 'Wali Kelas' ? 'Buku Kas Kelas' : n.t) + '</span>' + (n.badge ? '<span class="pill-n" id="navBadge">0</span>' : '') + (n.badge2 ? '<span class="pill-n hide" id="navBadge2" title="Permintaan reset password">0</span>' : '') + '</a>';
+    return '<a role="button" tabindex="0" data-p="' + n.id + '" onclick="go(\'' + n.id + '\')" onkeydown="if(event.key===\'Enter\')go(\'' + n.id + '\')"><i class="bi ' + n.i + '"></i><span>' + navLabel(n) + '</span>' + (n.badge ? '<span class="pill-n" id="navBadge">0</span>' : '') + (n.badge2 ? '<span class="pill-n hide" id="navBadge2" title="Permintaan reset password">0</span>' : '') + '</a>';
   }).join('');
   $('meNama').textContent = S.user.nama; $('meAv').textContent = initials(S.user.nama); $('meRole').textContent = S.user.peran; renderBnav();
 }
 /* ───────── Menu bawah (HP) & tab Bayar ───────── */
 /** menu bawah per peran, mengikuti hak akses; menu lain lewat tombol ☰ */
-const BNAV = { 'Super Admin': ['dashboard', 'bku', 'pembayaran', 'rekap', 'pengeluaran'], 'Bendahara': ['dashboard', 'bku', 'pembayaran', 'rekap', 'pengeluaran'], 'Kepala Madrasah': ['dashboard', 'tagihan', 'rekap', 'bku', 'laporan'], 'Wali Kelas': ['dashboard', 'tagihan', 'bku', 'rekap'] };
-const BNAV_LBL = { dashboard: ['Beranda', 'bi-house'], pembayaran: ['Bayar', 'bi-receipt'], bku: ['Buku Kas', 'bi-journal-text'], tagihan: ['Tagihan', 'bi-exclamation-circle'], rekap: ['Rekap', 'bi-journal-check'], pengeluaran: ['Pengeluaran', 'bi-wallet2'], laporan: ['Laporan', 'bi-file-earmark-text'] };
+const BNAV = { 'Super Admin': ['dashboard', 'bku', 'pembayaran', 'rekap', 'pengeluaran'], 'Bendahara': ['dashboard', 'bku', 'pembayaran', 'rekap', 'pengeluaran'], 'Kepala Madrasah': ['dashboard', 'tagihan', 'rekap', 'bku', 'laporan'], 'Wali Kelas': ['dashboard', 'tagihan', 'bku', 'rekap'], 'Admin': ['dashboard', 'master', 'bku', 'tagihan', 'rekap'] };
+const BNAV_LBL = { dashboard: ['Beranda', 'bi-house'], pembayaran: ['Bayar', 'bi-receipt'], bku: ['Buku Kas', 'bi-journal-text'], master: ['Data Induk', 'bi-database'], tagihan: ['Tagihan', 'bi-exclamation-circle'], rekap: ['Rekap', 'bi-journal-check'], pengeluaran: ['Pengeluaran', 'bi-wallet2'], laporan: ['Laporan', 'bi-file-earmark-text'] };
 function renderBnav() {
   let el = $('bnav'); if (!el) { const ap = $('app'); if (!ap || !ap.appendChild) return; el = document.createElement('nav'); el.id = 'bnav'; el.className = 'bnav'; el.setAttribute('aria-label', 'Menu utama'); ap.appendChild(el); }
   const ids = (BNAV[S.user.peran] || []).filter(id => { const n = NAV.find(x => x.id === id); return n && n.r.includes(S.user.peran) && modOn(id); });
@@ -637,7 +640,7 @@ function forceLogout(msg) {
 }
 function doLogout() { closeModal(); forceLogout('Anda telah keluar.'); }
 function lupaForm() {
-  openModal('Lupa password', '<p class="muted" style="margin-top:0">Masukkan username Anda. Permintaan reset diteruskan ke Super Admin, yang akan memberi Anda password sementara.</p><label class="l" for="lpU">Username</label><input class="in" id="lpU" autocapitalize="none" autocomplete="username" value="' + esc($('lgU').value.trim()) + '" onkeydown="if(event.key===\'Enter\')doLupa()"><div class="note hide" id="lpOk" style="margin:12px 0 0"><i class="bi bi-check-circle"></i><span id="lpTxt"></span></div>', '<button class="btn" onclick="closeModal()">Tutup</button><button class="btn pri" id="lpBtn" onclick="doLupa()">Kirim Permintaan</button>');
+  openModal('Lupa password', '<p class="muted" style="margin-top:0">Masukkan username Anda. Permintaan reset diteruskan ke Super Admin (atau Admin, untuk akun Wali Kelas), yang akan memberi Anda password sementara.</p><label class="l" for="lpU">Username</label><input class="in" id="lpU" autocapitalize="none" autocomplete="username" value="' + esc($('lgU').value.trim()) + '" onkeydown="if(event.key===\'Enter\')doLupa()"><div class="note hide" id="lpOk" style="margin:12px 0 0"><i class="bi bi-check-circle"></i><span id="lpTxt"></span></div>', '<button class="btn" onclick="closeModal()">Tutup</button><button class="btn pri" id="lpBtn" onclick="doLupa()">Kirim Permintaan</button>');
 }
 function doLupa() {
   const u = $('lpU').value.trim(); if (!u) return; const b = $('lpBtn'); b.disabled = true;
@@ -1270,7 +1273,7 @@ const bkBelakangan = (tgl, waktu) => !!waktu && dOf(waktu) !== dOf(tgl);
 const bkPos = p => { const t = S.ix.tg[p.id_tagihan]; return t ? jenisNm(t.id_jenis) : 'Lainnya'; };
 const bkTambah = (o, k, n) => { o[k] = (o[k] || 0) + n; };
 const saldoAwalKas = () => Number(S.cfg.saldoAwal) || 0;
-const bkAkses = () => !!S.user && ['Super Admin', 'Bendahara', 'Kepala Madrasah', 'Wali Kelas'].includes(S.user.peran);
+const bkAkses = () => !!S.user && ['Super Admin', 'Admin', 'Bendahara', 'Kepala Madrasah', 'Wali Kelas'].includes(S.user.peran);
 /** Wali Kelas = pelihat saja, hanya pembayaran siswa kelas yang diampu (server sudah menyaring daftar siswa; baris saudara kandung di kelas lain & tagihan per-wali dibuang), tanpa pengeluaran/saldo/cetak */
 const bkWali = () => !!S.user && S.user.peran === 'Wali Kelas';
 const bkBaris = () => bkWali() ? S.live.pembayaran.filter(p => { const t = S.ix.tg[p.id_tagihan]; return !!t && !!t.id_siswa && !!S.ix.siswa[t.id_siswa]; }) : S.live.pembayaran;
@@ -1425,8 +1428,9 @@ const MS = {
 const M = { tab: 'siswa', q: '', pg: 1 };
 RENDER.master = function () { mRender(); }; RENDER.master.upd = function () { };
 function mRender() {
-  const tabs = [['siswa', 'Siswa'], ['wali', 'Wali'], ['kelas', 'Kelas'], ['jenis', 'Jenis Pembayaran & Tarif'], ['keringanan', 'Keringanan & Beasiswa'], ['seragam', 'Item Seragam'], ['tagihan', 'Buat Tagihan'], ['impor', 'Impor Excel/CSV'], ['tahun', 'Tahun Ajaran &amp; Kenaikan']];
-  $('s-master').innerHTML = pageHead('Data Master', 'Kelola kelas, siswa, wali, jenis pembiayaan, tarif per kelas, dan impor data.', '') + '<div class="tabs">' + tabs.map(t => '<button class="' + (M.tab === t[0] ? 'on' : '') + '" onclick="M.tab=\'' + t[0] + '\';M.pg=1;M.q=\'\';mRender()">' + t[1] + '</button>').join('') + '</div><div id="mBodyX"></div>';
+  const adm = S.user.peran === 'Admin', semua = [['siswa', 'Siswa'], ['wali', 'Wali'], ['kelas', 'Kelas'], ['jenis', 'Jenis Pembayaran & Tarif'], ['keringanan', 'Keringanan & Beasiswa'], ['seragam', 'Item Seragam'], ['tagihan', 'Buat Tagihan'], ['impor', 'Impor Excel/CSV'], ['tahun', 'Tahun Ajaran &amp; Kenaikan']], tabs = adm ? semua.filter(t => ['siswa', 'wali', 'kelas', 'impor'].includes(t[0])) : semua;
+  if (adm && !tabs.some(t => t[0] === M.tab)) M.tab = 'siswa';
+  $('s-master').innerHTML = pageHead(adm ? 'Data Induk' : 'Data Master', adm ? 'Kelola data induk madrasah: siswa, wali, kelas, dan impor data siswa.' : 'Kelola kelas, siswa, wali, jenis pembiayaan, tarif per kelas, dan impor data.', '') + '<div class="tabs">' + tabs.map(t => '<button class="' + (M.tab === t[0] ? 'on' : '') + '" onclick="M.tab=\'' + t[0] + '\';M.pg=1;M.q=\'\';mRender()">' + t[1] + '</button>').join('') + '</div><div id="mBodyX"></div>';
   const fx = { jenis: mJenis, keringanan: mKeringanan, tagihan: mTagihan, impor: mImpor, tahun: mTahun }[M.tab]; fx ? fx() : mTable();
 }
 function mOpts(src) { return src === 'kelas' ? S.m.kelas.map(k => [k.id_kelas, k.nama_kelas]) : src === 'wali' ? S.m.wali.map(w => [w.id_wali, w.nama_wali + ' (+' + w.no_whatsapp + ')']) : src.map(x => [x, x]); }
@@ -1937,11 +1941,22 @@ function resetBanner() {
   const rq = (S.m.pengguna || []).filter(u => u.minta_reset); if (!rq.length) return '';
   return '<div class="note" style="background:var(--sebagian-bg);align-items:flex-start"><i class="bi bi-bell-fill"></i><div class="grow"><b>' + rq.length + ' permintaan reset password</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">' + rq.map(u => '<span class="chip" style="height:auto;padding:3px 6px 3px 10px"><b class="mono">' + esc(u.username) + '</b> <span class="muted">' + esc(u.nama) + '</span> <button class="btn sm pri" onclick="resetPw(\'' + esc(u.username) + '\')">Reset sekarang</button></span>').join('') + '</div></div></div>';
 }
+/** Halaman "Akun Wali Kelas" untuk peran Admin: hanya akun Wali Kelas (server menolak peran lain dan mengirim hanya akun Wali Kelas) */
+RENDER.akunwali = function () {
+  const L = (S.m.pengguna || []).filter(u => u.peran === 'Wali Kelas');
+  $('s-akunwali').innerHTML = pageHead('Akun Wali Kelas', 'Buat, ubah, reset password, dan hapus akun Wali Kelas. Akun peran lain hanya dapat diatur Super Admin.', '<button class="btn pri" onclick="uForm()"><i class="bi bi-plus-lg"></i>Tambah Akun</button>') + resetBanner() +
+    '<div class="note"><i class="bi bi-info-circle"></i><span>Masuk memakai <b>username + password</b>. Akun baru mendapat password sementara yang wajib diganti saat masuk pertama; berikan langsung kepada yang bersangkutan.</span></div>' +
+    '<div class="card tight"><div class="tw"><table class="t" style="min-width:560px"><thead><tr><th>Username &amp; Nama</th><th>Kelas diampu</th><th>Status</th><th class="right">Aksi</th></tr></thead><tbody>' +
+    (L.length ? L.map(u => { const kl = String(u.kelas_diampu || '').split(',').map(x => x.trim()).filter(Boolean).map(x => kelasNm(x) || x).join(', '), non = u.status_aktif === 'Nonaktif'; return '<tr><td><b class="mono">' + esc(u.username) + '</b><br><span class="muted sm">' + esc(u.nama) + '</span>' + (u.minta_reset ? ' <span class="st Belum" style="text-transform:none">Minta reset</span>' : '') + '</td><td class="sm">' + (kl ? esc(kl) : '—') + '</td><td><span class="st ' + (non ? 'Belum' : 'Lunas') + '">' + (non ? 'Nonaktif' : 'Aktif') + '</span>' + (u.wajib_ganti === 'ya' ? ' <span class="st Wali" style="text-transform:none">Belum ganti pw</span>' : '') + '</td><td class="right nowrap"><button class="btn sm" aria-label="Ubah" onclick="uForm(\'' + esc(u.username) + '\')"><i class="bi bi-pencil"></i></button> <button class="btn sm" aria-label="Reset password" title="Reset password" onclick="resetPw(\'' + esc(u.username) + '\')"><i class="bi bi-key"></i></button> <button class="btn sm danger" aria-label="Hapus akun" title="Hapus akun" onclick="hapusAkunForm(\'' + esc(u.username) + '\')"><i class="bi bi-trash"></i></button></td></tr>'; }).join('') : '<tr><td colspan="4">' + emptyBox('bi-person-badge', 'Belum ada akun Wali Kelas.') + '</td></tr>') + '</tbody></table></div></div>';
+};
+RENDER.akunwali.upd = function () { RENDER.akunwali(); };
+/** setelah tindakan akun: segarkan halaman yang sedang dibuka (Akun Wali Kelas untuk Admin, Pengaturan untuk Super Admin) */
+const akunRefresh = () => { if (S.page === 'akunwali') RENDER.akunwali(); else pRender(); };
 function uForm(un) {
-  const u = un ? S.m.pengguna.find(x => x.username === un) : {}, P_ = ['Super Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah'], mine = String(u.kelas_diampu || '').split(',').map(s => s.trim());
+  const u = un ? S.m.pengguna.find(x => x.username === un) : {}, P_ = S.user.peran === 'Super Admin' ? ['Super Admin', 'Admin', 'Bendahara', 'Wali Kelas', 'Kepala Madrasah'] : ['Wali Kelas'], mine = String(u.kelas_diampu || '').split(',').map(s => s.trim());
   openModal(un ? 'Ubah Akun' : 'Tambah Akun', '<label class="l" style="margin-top:0" for="uUn">Username</label><input class="in mono" id="uUn" ' + (un ? 'readonly' : '') + ' value="' + esc(u.username || '') + '" placeholder="mis. bendahara atau siti.aminah" autocapitalize="none" autocomplete="off"><div class="hint">Huruf kecil, angka, titik, strip; 3–30 karakter.' + (un ? ' Untuk menggantinya, pakai tombol <b>Ubah Username</b>.' : '') + '</div>' +
     '<label class="l" for="uNm">Nama lengkap</label><input class="in" id="uNm" value="' + esc(u.nama || '') + '"><label class="l" for="uPr">Peran</label><select class="in" id="uPr" onchange="uPeran()">' + P_.map(p => '<option ' + (u.peran === p ? 'selected' : '') + '>' + p + '</option>').join('') + '</select>' +
-    '<div id="uKlBox" class="' + (u.peran === 'Wali Kelas' ? '' : 'hide') + '"><label class="l">Kelas yang diampu</label><div class="grid g3" style="gap:4px">' + (S.m.kelas.length ? S.m.kelas.slice().sort((a, b) => natCmp(a.nama_kelas, b.nama_kelas)).map(k => '<label class="chk"><input type="checkbox" class="ukl" value="' + k.id_kelas + '" ' + (mine.includes(k.id_kelas) ? 'checked' : '') + '> Kelas ' + esc(k.nama_kelas) + '</label>').join('') : '<span class="muted sm">Belum ada kelas di Data Master.</span>') + '</div></div>' +
+    '<div id="uKlBox" class="' + (u.peran === 'Wali Kelas' || P_.length === 1 ? '' : 'hide') + '"><label class="l">Kelas yang diampu</label><div class="grid g3" style="gap:4px">' + (S.m.kelas.length ? S.m.kelas.slice().sort((a, b) => natCmp(a.nama_kelas, b.nama_kelas)).map(k => '<label class="chk"><input type="checkbox" class="ukl" value="' + k.id_kelas + '" ' + (mine.includes(k.id_kelas) ? 'checked' : '') + '> Kelas ' + esc(k.nama_kelas) + '</label>').join('') : '<span class="muted sm">Belum ada kelas di Data Master.</span>') + '</div></div>' +
     '<div class="grid g2"><div><label class="l" for="uEm">Email (opsional)</label><input class="in" id="uEm" value="' + esc(u.email || '') + '"></div><div><label class="l" for="uWa">No. WhatsApp (opsional)</label><input class="in mono" id="uWa" inputmode="tel" placeholder="08xxxxxxxxxx" value="' + esc(u.no_wa || '') + '"></div></div><label class="l" for="uSt">Status</label><select class="in" id="uSt"><option ' + (u.status_aktif !== 'Nonaktif' ? 'selected' : '') + '>Aktif</option><option ' + (u.status_aktif === 'Nonaktif' ? 'selected' : '') + '>Nonaktif</option></select>' +
     (un ? '' : '<label class="l" for="uPw">Password awal (opsional)</label><input class="in mono" id="uPw" placeholder="Kosongkan = dibuat otomatis" autocomplete="off"><div class="hint">Pengguna wajib menggantinya saat masuk pertama.</div>') + '<div class="errmsg hide" id="uErr"></div>' + (un && TTD_ROLES.includes(u.peran) ? '<div style="margin-top:12px">' + ttdBox(un, u.nama) + '</div>' : ''),
     '<button class="btn" onclick="closeModal()">Batal</button>' + (un ? '<button class="btn" onclick="unForm(\'' + esc(un) + '\')"><i class="bi bi-pencil-square"></i>Ubah Username</button>' : '') + '<button class="btn pri" id="uBtn" onclick="uSave(' + (un ? 'false' : 'true') + ')">Simpan</button>');
@@ -1959,7 +1974,7 @@ function doUbahUsername(lama) {
     btn.disabled = false; if (!r.success) return er(r.message);
     const u = S.m.pengguna.find(x => x.username === lama); if (u) u.username = baru; if (r.data.kelas) S.m.kelas = r.data.kelas; reindex(); modalLock = false; closeModal();
     if (r.data.sesiSendiri) return forceLogout('Username Anda diubah menjadi “' + baru + '”. Silakan masuk kembali.');
-    pRender(); toast('Username diubah menjadi ' + baru + '.');
+    akunRefresh(); toast('Username diubah menjadi ' + baru + '.');
   }).catch(e => { btn.disabled = false; er(e.message || 'Gagal mengubah username.'); });
 }
 function uPeran() { $('uKlBox').classList.toggle('hide', $('uPr').value !== 'Wali Kelas'); }
@@ -1974,7 +1989,7 @@ function uSave(isNew) {
   api('simpanPengguna', rec, pw).then(r => {
     btn.disabled = false; if (!r.success) return er(r.message);
     const i = S.m.pengguna.findIndex(x => x.username === rec.username); if (i >= 0) S.m.pengguna[i] = r.data.user; else S.m.pengguna.push(r.data.user);
-    closeModal(); pRender(); if (r.data.passwordSementara) credModal(rec.username, r.data.passwordSementara, 'Akun dibuat', r.data.user); else toast('Akun disimpan.');
+    closeModal(); akunRefresh(); if (r.data.passwordSementara) credModal(rec.username, r.data.passwordSementara, 'Akun dibuat', r.data.user); else toast('Akun disimpan.');
   }).catch(e => { btn.disabled = false; er(e.message || 'Gagal menyimpan.'); });
 }
 let CRED = '';
@@ -1997,19 +2012,19 @@ function hapusAkunForm(un) {
 }
 function nonaktifAkun(un) {
   const u = S.m.pengguna.find(x => x.username === un); if (!u) return;
-  api('simpanPengguna', { username: u.username, nama: u.nama, peran: u.peran, kelas_diampu: u.kelas_diampu, email: u.email, no_wa: u.no_wa, status_aktif: 'Nonaktif' }, '').then(r => { if (!r.success) return toast(r.message, 'err'); const i = S.m.pengguna.findIndex(x => x.username === un); if (i >= 0) S.m.pengguna[i] = r.data.user; closeModal(); pRender(); toast('Akun dinonaktifkan.'); }).catch(e => toast(e.message, 'err'));
+  api('simpanPengguna', { username: u.username, nama: u.nama, peran: u.peran, kelas_diampu: u.kelas_diampu, email: u.email, no_wa: u.no_wa, status_aktif: 'Nonaktif' }, '').then(r => { if (!r.success) return toast(r.message, 'err'); const i = S.m.pengguna.findIndex(x => x.username === un); if (i >= 0) S.m.pengguna[i] = r.data.user; closeModal(); akunRefresh(); toast('Akun dinonaktifkan.'); }).catch(e => toast(e.message, 'err'));
 }
 function doHapusAkun(un) {
   const b = $('haBtn'); if (b) b.disabled = true;
   api('hapusPengguna', un).then(r => {
     if (!r.success) { if (b) b.disabled = false; return toast(r.message, 'err'); }
-    S.m.pengguna = S.m.pengguna.filter(x => x.username !== un); if (r.data && r.data.kelas) S.m.kelas = r.data.kelas; S.sig = S.sig.filter(s => s.username !== un); S.sigKey = ''; reindex(); persist(); closeModal(); pRender(); toast('Akun “' + un + '” dihapus.');
+    S.m.pengguna = S.m.pengguna.filter(x => x.username !== un); if (r.data && r.data.kelas) S.m.kelas = r.data.kelas; S.sig = S.sig.filter(s => s.username !== un); S.sigKey = ''; reindex(); persist(); closeModal(); akunRefresh(); toast('Akun “' + un + '” dihapus.');
   }).catch(e => { if (b) b.disabled = false; toast(e.message, 'err'); });
 }
 function resetPw(un) { openModal('Reset password ' + un + '?', '<p class="muted">Password lama tidak berlaku lagi dan sesi pengguna ini berakhir. Anda akan mendapat password sementara untuk diberikan kepadanya.</p>', '<button class="btn" onclick="closeModal()">Batal</button><button class="btn pri" id="rpBtn" onclick="doResetPw(\'' + esc(un) + '\')"><i class="bi bi-key"></i>Reset Password</button>'); }
 function doResetPw(un) {
   const b = $('rpBtn'); b.disabled = true;
-  api('resetPassword', un).then(r => { if (!r.success) { b.disabled = false; return toast(r.message, 'err'); } const u = S.m.pengguna.find(x => x.username === un); if (u) { u.wajib_ganti = 'ya'; u.punya_password = true; u.minta_reset = ''; } if (S.live.reset) S.live.reset = S.live.reset.filter(x => x !== un); updBadges(); closeModal(); pRender(); credModal(un, r.data.password, 'Password direset', u); }).catch(e => { b.disabled = false; toast(e.message, 'err'); });
+  api('resetPassword', un).then(r => { if (!r.success) { b.disabled = false; return toast(r.message, 'err'); } const u = S.m.pengguna.find(x => x.username === un); if (u) { u.wajib_ganti = 'ya'; u.punya_password = true; u.minta_reset = ''; } if (S.live.reset) S.live.reset = S.live.reset.filter(x => x !== un); updBadges(); closeModal(); akunRefresh(); credModal(un, r.data.password, 'Password direset', u); }).catch(e => { b.disabled = false; toast(e.message, 'err'); });
 }
 function doBackup() { toast('Membuat cadangan…'); api('jalankanBackup').then(r => toast(r.message, r.success ? 'ok' : 'err')).catch(e => toast(e.message, 'err')); }
 
