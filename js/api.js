@@ -13,16 +13,18 @@ function gasUrl(u) {
   if (!/^https:\/\/script\.google\.com\/(?:macros|a\/macros\/[^\/]+|a\/[^\/]+\/macros)\/s\/[A-Za-z0-9_-]+\/exec$/.test(u)) throw new GasError('KONFIG', 'Alamat server belum diisi dengan benar. Buka js/config.js dan isi GAS_URL dengan URL Web App Apps Script (berakhiran /exec).');
   return u;
 }
-async function gasFetch(url, opts, timeoutMs) {
+async function gasFetch(url, opts, timeoutMs, meta) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs || GAS_TIMEOUT_MS); let res;
   try { res = await fetch(url, Object.assign({ redirect: 'follow', signal: ctl.signal }, opts)); }
   catch (e) { throw (e && e.name === 'AbortError') ? new GasError('WAKTU', 'Server terlalu lama merespons. Coba lagi sebentar lagi.') : new GasError('JARINGAN', 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda; atau pastikan alamat di js/config.js benar dan deployment GAS berakses "Anyone".'); }
   finally { clearTimeout(timer); }
   if (!res.ok) throw new GasError('HTTP', 'Server menjawab dengan kode ' + res.status + '. Periksa deployment Web App di Apps Script.');
-  const teks = await res.text(); let j; try { j = JSON.parse(teks); } catch (e) { throw new GasError('FORMAT', 'Server tidak mengembalikan data yang benar. Pastikan alamat berakhiran /exec dan deployment berakses "Anyone" (bukan "Only myself").'); }
+  const teks = await res.text(); if (meta) meta.bytes = teks.length; let j; try { j = JSON.parse(teks); } catch (e) { throw new GasError('FORMAT', 'Server tidak mengembalikan data yang benar. Pastikan alamat berakhiran /exec dan deployment berakses "Anyone" (bukan "Only myself").'); }
   return j;
 }
-function gasPost(action, args, timeoutMs) { return gasFetch(gasUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, data: args || [] }) }, timeoutMs); }
+/** ukuran (karakter teks yang diterima, sebelum kompresi) dan lama tiap jenis panggilan terakhir — untuk kartu "Ukuran data & kecepatan" */
+const API_STATS = {};
+function gasPost(action, args, timeoutMs) { const t0 = Date.now(), meta = {}; return gasFetch(gasUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, data: args || [] }) }, timeoutMs, meta).then(j => { API_STATS[action] = { ms: Date.now() - t0, bytes: meta.bytes || 0, at: Date.now() }; return j; }); }
 function gasGet(action, timeoutMs) { return gasFetch(gasUrl() + '?action=' + encodeURIComponent(action), { method: 'GET' }, timeoutMs); }
 /** cek koneksi: {ms, versi, app} atau melempar GasError */
 async function gasPing() { const t0 = Date.now(), j = await gasGet('ping', 20000); if (!j || j.success !== true) throw new GasError('FORMAT', 'Server menjawab, tetapi bukan SADaM API. Periksa alamat Web App.'); return { ms: Date.now() - t0, versi: j.data && j.data.versi, app: j.data && j.data.app }; }

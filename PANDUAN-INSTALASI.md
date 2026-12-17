@@ -53,7 +53,7 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | 1 | Buka alamat GitHub Pages | layar masuk tampil (dengan foto latar bila sudah diatur) |
 | 2 | Klik **Cek koneksi server** | hijau, "sinkron", waktu respons tertera |
 | 3 | Login Super Admin | Dashboard tampil dengan data yang sama seperti di Blogger |
-| 4 | Dialog **Tampilan** | tertulis `SADaM v2.9 · server v2.2` (versi tampilan boleh lebih baru dari server) |
+| 4 | Dialog **Tampilan** | tertulis `SADaM v2.10 · server v2.3` (versi tampilan boleh lebih baru dari server) |
 | 5 | Catat satu pembayaran uji → buka kwitansi | kwitansi tampil, nomor berurutan |
 | 6 | Cetak kwitansi | jendela cetak terbuka, tata letak sama |
 | 7 | Buka Laporan Bulanan | angka sama dengan di Blogger |
@@ -150,8 +150,16 @@ Peran **Admin** (tata usaha) mengelola data induk dan akun Wali Kelas, serta bol
 **Urutan memperbarui:** (1) Cadangkan ke Drive Sekarang, (2) ganti `Kode.gs` lalu **Deploy → Manage deployments → ✏ → Version: New version → Deploy**, uji `?action=ping` harus **2.2**, (3) frontend `git push`.
 
 ---
+## Bagian K — Efisiensi data (backend 2.3, frontend 2.10)
+- **Pemeriksaan ringan:** setiap menit aplikasi hanya menanyakan "ada yang berubah?" (balasan beberapa puluh karakter). **Seluruh data hanya diunduh bila memang berubah**, atau bila data sudah lebih dari 10 menit, dan saat tab dibuka kembali. Dulu seluruh data diunduh setiap menit.
+- **Penyimpanan cepat yang aman:** bila penyimpanan browser penuh, salinan lama dihapus supaya angka basi tidak pernah tampil. Aplikasi tetap berjalan, hanya tanpa tampilan instan.
+- **Kartu "Ukuran data & kecepatan"** (Pengguna & Sistem → tab Sistem, Super Admin): ukuran dan lama unduhan terakhir, penilaian (**Aman** < 2 MB, **Mulai besar** 2–5 MB, **Besar** > 5 MB), pemakaian penyimpanan browser, dan jumlah baris tiap sheet. Bila **Besar**, atau penyimpanan browser sering penuh, saatnya merencanakan arsip per tahun ajaran.
+- Backend lama tetap dapat dipakai sementara: tampilan akan kembali ke cara lama (unduh penuh) sampai backend diperbarui.
+- **Urutan memperbarui:** cadangan → `Kode.gs` + **New version** (uji `?action=ping` harus **2.3**) → frontend `git push`.
+
+---
 ## Catatan keamanan
 - Repositori GitHub gratis harus **publik**, tetapi **tidak berisi kredensial**: hanya kode tampilan dan alamat API.
 - Alamat API bukan rahasia. Keamanan data dijaga oleh **login berperan di server**: setiap aksi diperiksa ulang, bukan hanya di tampilan.
-- Server hanya membuka **49 fungsi** yang dipakai tampilan; fungsi setup, reset admin, pemicu cadangan, dan fungsi privat hanya dapat dijalankan dari editor.
+- Server hanya membuka **51 fungsi** yang dipakai tampilan; fungsi setup, reset admin, pemicu cadangan, dan fungsi privat hanya dapat dijalankan dari editor.
 - Jangan pernah menaruh berkas data, cadangan, atau Spreadsheet di repositori.

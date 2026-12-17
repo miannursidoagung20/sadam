@@ -20,8 +20,8 @@ const bulanLbl = ym => { const t = ym.split('-'); return BLN[Number(t[1]) - 1] +
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 /** id acak (kepala acak, ekor waktu): aman dari tabrakan walau data dibuat berurutan dengan cepat */
 /** Versi berkas tampilan (JavaScript.html). Harus sama dengan APP_VERSI di Kode.gs. */
-const APP_VERSI = '2.9';   // versi tampilan (frontend)
-const API_MIN = '2.2';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
+const APP_VERSI = '2.10';   // versi tampilan (frontend)
+const API_MIN = '2.3';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
 const uuid = () => 'x' + (Math.random().toString(36) + '00000000').slice(2, 10) + Date.now().toString(36).slice(-4);
 const clone = o => JSON.parse(JSON.stringify(o));
 const initials = n => String(n || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -605,7 +605,39 @@ function updBadges() { const nb = $('navBadge'); if (nb) nb.textContent = menung
 const resetList = () => (S.live && S.live.reset) || (S.m.pengguna || []).filter(u => u.minta_reset).map(u => u.username);
 function softUpdate() { reindex(); updBadges(); Object.keys(S.rendered).forEach(k => { if (k !== S.page) delete S.rendered[k]; }); if (S.page && RENDER[S.page]) { if (RENDER[S.page].upd) RENDER[S.page].upd(); else RENDER[S.page](); } }
 function setLive(l) { if (l) { S.live = l; sigSync(); softUpdate(); persist(); } }
-function persist() { try { const sn = JSON.parse(localStorage.getItem('sadam_snap') || 'null'); if (sn) { sn.d.live = S.live; sn.d.master = S.m; sn.d.config = S.cfg; sn.d.sig = S.sig; localStorage.setItem('sadam_snap', JSON.stringify(sn)); } } catch (e) {} }
+/** simpan snapshot untuk tampilan instan. Bila penyimpanan browser penuh, snapshot LAMA dihapus agar data basi tidak pernah tampil (aplikasi tetap bekerja, hanya tanpa tampilan instan) */
+function persist() {
+  try {
+    const sn = JSON.parse(localStorage.getItem('sadam_snap') || 'null'); if (!sn) return;
+    sn.d.live = S.live; sn.d.master = S.m; sn.d.config = S.cfg; sn.d.sig = S.sig;
+    const teks = JSON.stringify(sn); S.snapBytes = teks.length;
+    try { localStorage.setItem('sadam_snap', teks); S.snapOk = true; }
+    catch (e) { S.snapOk = false; try { localStorage.removeItem('sadam_snap'); } catch (x) { } }
+  } catch (e) { }
+}
+/** Pemeriksaan ringan tiap menit (dan saat tab dibuka kembali): seluruh data hanya diunduh bila penanda perubahan di server berbeda, atau data sudah >10 menit.
+ *  Server lama tanpa cekPerubahan → kembali ke cara lama (unduh penuh). Jangan jalan saat ada pengiriman, atau saat tab tersembunyi. */
+function pollNow() {
+  if (!S.user || document.hidden || S.pending > 0) return;
+  const basi = !S.live || !S.live.ts || Date.now() - S.live.ts > 600000;
+  api('cekPerubahan').then(r => { if (!r || r.success !== true || basi || r.data.v !== (S.live && S.live.ver)) refreshNow(false); }).catch(() => { });
+}
+/* ───────── Ukuran data & kecepatan (Pengguna & Sistem → Sistem) ───────── */
+const UK_AMAN = 2 * 1048576, UK_BESAR = 5 * 1048576, UK_SNAP = 5 * 1048576;
+const ukFmt = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const ukNilai = b => b >= UK_BESAR ? ['Besar', 'var(--tunggak)'] : b >= UK_AMAN ? ['Mulai besar', '#B27B00'] : ['Aman', 'var(--lunas)'];
+function ukDraw() {
+  const e = $('ukBody'); if (!e) return;
+  const st = API_STATS.refreshLive || API_STATS.bootstrap, snap = (() => { try { return (localStorage.getItem('sadam_snap') || '').length; } catch (x) { return 0; } })();
+  api('ukuranData').then(r => {
+    if (!$('ukBody')) return;
+    const baris = r.success ? r.data.sheets.slice().sort((x, y) => y.baris - x.baris).filter(x => x.baris > 0).slice(0, 8) : [], nl = st ? ukNilai(st.bytes) : ['belum ada', 'var(--muted)'];
+    $('ukBody').innerHTML = '<ul class="bk-l"><li><span>Unduhan data terakhir</span><b class="num">' + (st ? ukFmt(st.bytes) + ' · ' + st.ms + ' ms' : 'belum ada') + '</b></li><li><span>Penilaian</span><b style="color:' + nl[1] + '">' + nl[0] + '</b></li><li><span>Penyimpanan cepat di browser</span><b class="num">' + (S.snapOk === false ? '<span style="color:var(--tunggak)">penuh — tampilan instan dimatikan</span>' : ukFmt(snap) + ' dari ±5 MB (' + Math.round(snap / UK_SNAP * 100) + '%)') + '</b></li></ul>' +
+      (r.success ? '<div class="bk-h" style="margin-top:10px">Baris data terbesar</div><ul class="bk-l">' + baris.map(x => '<li><span>' + esc(x.sheet) + '</span><b class="num">' + x.baris.toLocaleString('id-ID') + '</b></li>').join('') + '<li><span><b>Total baris</b></span><b class="num">' + r.data.total.toLocaleString('id-ID') + '</b></li></ul>' : '<div class="muted sm">' + esc(r.message) + '</div>') +
+      '<div class="hint">Ukuran dihitung dari teks yang diterima (sebelum kompresi). Bila penilaian <b>Besar</b>, atau penyimpanan browser sering penuh, saatnya merencanakan arsip per tahun ajaran. Aplikasi memeriksa perubahan tiap menit dan hanya mengunduh data bila ada yang berubah.</div><button class="btn sm" style="margin-top:8px" onclick="ukUkur()"><i class="bi bi-speedometer2"></i>Ukur ulang</button>';
+  }).catch(() => { if ($('ukBody')) $('ukBody').innerHTML = '<div class="muted sm">Gagal mengukur (offline?).</div>'; });
+}
+function ukUkur() { refreshNow(true); setTimeout(ukDraw, 1500); }
 function refreshNow(manual) {
   if (S.pending > 0) return;
   const ae = document.activeElement; if (!manual && ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.closest && ae.closest('.sec')) return;   // jangan ganggu pengetikan
@@ -699,7 +731,7 @@ document.addEventListener('DOMContentLoaded', () => {
   try { const pub = JSON.parse(localStorage.getItem('sadam_pub') || 'null'); if (pub) applyPublic(pub); } catch (e) { }
   rawApi('infoPublik').then(r => { if (r && r.success) { applyPublic(r.data); try { localStorage.setItem('sadam_pub', JSON.stringify(r.data)); } catch (e) { } } }).catch(() => { });
   if (!S.token) showLogin(); else startSession();
-  setInterval(() => { if (!document.hidden && S.user) refreshNow(false); }, 60000);
+  setInterval(pollNow, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pollNow(); });
 });
 
 /* ============================================================
@@ -1577,10 +1609,11 @@ function pRender(o) {
   } else if (PT.tab === 'format') {
     body = '<div class="card" style="max-width:640px"><h3>Format &amp; Pesan</h3>' + cfgIn('tahunAktif', 'Tahun ajaran aktif', '2026/2027') + cfgIn('format_kwitansi', 'Format nomor kwitansi', 'KW/{YYYY}/{MM}/') + cfgIn('saldoAwal', 'Saldo awal kas (Rp)', '0') + '<div class="hint">Uang kas yang sudah ada <b>sebelum transaksi pertama</b> dicatat di SADaM (angka bulat, tanpa titik). Dipakai pada kartu Saldo Bersih Kas di Dashboard dan saldo di Buku Kas Umum.</div>' + '<label class="l" for="cf_templateWA">Templat pesan pengingat WhatsApp</label><textarea class="in" id="cf_templateWA" style="min-height:150px">' + esc(S.cfg.templateWA || '') + '</textarea><div class="hint">Placeholder: <span class="mono">{wali} {siswa} {kelas} {daftar}</span> — {daftar} berisi jenis biaya belum lunas tanpa nominal.</div><button class="btn pri" style="margin-top:14px" onclick="saveCfgKeys([\'tahunAktif\',\'format_kwitansi\',\'saldoAwal\',\'templateWA\'])"><i class="bi bi-save"></i>Simpan</button></div>';
   } else {
-    body = '<div class="card" style="max-width:520px"><h3>Sistem</h3><p class="muted">Salin seluruh spreadsheet ke folder Drive madrasah sebagai cadangan. Disarankan dilakukan rutin (atau pasang trigger mingguan).</p><button class="btn" onclick="doBackup()"><i class="bi bi-cloud-arrow-up"></i>Cadangkan ke Drive Sekarang</button></div>';
+    body = '<div class="grid g2" style="align-items:start"><div class="card"><h3>Sistem</h3><p class="muted">Salin seluruh spreadsheet ke folder Drive madrasah sebagai cadangan. Disarankan dilakukan rutin (atau pasang trigger mingguan).</p><button class="btn" onclick="doBackup()"><i class="bi bi-cloud-arrow-up"></i>Cadangkan ke Drive Sekarang</button></div><div class="card"><h3>Ukuran data &amp; kecepatan</h3><div id="ukBody"><span class="muted sm">Mengukur…</span></div></div></div>';
   }
   $('s-pengaturan').innerHTML = pageHead('Pengguna & Sistem', 'Tampilan, kop madrasah, peran pengguna, dan format dokumen.', '') + '<div class="tabs">' + tabs.map(t => '<button class="' + (PT.tab === t[0] ? 'on' : '') + '" onclick="PT.tab=\'' + t[0] + '\';pRender()">' + t[1] + '</button>').join('') + '</div>' + body;
   if (PT.tab === 'kwitansi') kwDraw();
+  if (PT.tab === 'sistem') ukDraw();
   if (PT.tab === 'kop') { kopPreview(); ['kop1', 'kop2', 'namaMadrasah', 'alamat'].forEach(k => $('cf_' + k).addEventListener('input', kopPreview)); }
 }
 /* ───────── Tutup buku bulanan ───────── */
