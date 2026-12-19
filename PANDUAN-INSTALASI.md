@@ -53,7 +53,7 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | 1 | Buka alamat GitHub Pages | layar masuk tampil (dengan foto latar bila sudah diatur) |
 | 2 | Klik **Cek koneksi server** | hijau, "sinkron", waktu respons tertera |
 | 3 | Login Super Admin | Dashboard tampil dengan data yang sama seperti di Blogger |
-| 4 | Dialog **Tampilan** | tertulis `SADaM v2.10 · server v2.3` (versi tampilan boleh lebih baru dari server) |
+| 4 | Dialog **Tampilan** | tertulis `SADaM v2.11 · server v2.3` (versi tampilan boleh lebih baru dari server) |
 | 5 | Catat satu pembayaran uji → buka kwitansi | kwitansi tampil, nomor berurutan |
 | 6 | Cetak kwitansi | jendela cetak terbuka, tata letak sama |
 | 7 | Buka Laporan Bulanan | angka sama dengan di Blogger |
@@ -156,6 +156,16 @@ Peran **Admin** (tata usaha) mengelola data induk dan akun Wali Kelas, serta bol
 - **Kartu "Ukuran data & kecepatan"** (Pengguna & Sistem → tab Sistem, Super Admin): ukuran dan lama unduhan terakhir, penilaian (**Aman** < 2 MB, **Mulai besar** 2–5 MB, **Besar** > 5 MB), pemakaian penyimpanan browser, dan jumlah baris tiap sheet. Bila **Besar**, atau penyimpanan browser sering penuh, saatnya merencanakan arsip per tahun ajaran.
 - Backend lama tetap dapat dipakai sementara: tampilan akan kembali ke cara lama (unduh penuh) sampai backend diperbarui.
 - **Urutan memperbarui:** cadangan → `Kode.gs` + **New version** (uji `?action=ping` harus **2.3**) → frontend `git push`.
+
+---
+## Bagian L — Bukti bayar ke wali (WhatsApp)
+- **Hanya Super Admin dan Bendahara.** Tombol **Kirim bukti ke wali** ada di kartu transaksi terakhir setelah menyimpan pembayaran, di pratinjau kwitansi, dan di tiap baris **Riwayat Transaksi & Kwitansi** (ikon WhatsApp). Bila perlu dikirim ulang, cukup tekan lagi.
+- **Isi pesan hanya mencantumkan tanggal transaksi, tanpa jam.** Jam pada data adalah waktu input, yang bisa berbeda dari waktu pembayaran.
+- Di pratinjau kwitansi ada kotak **Sertakan sisa tunggakan** (bawaan mati). Bila dicentang, pesan memuat jumlah sisa tagihan seluruh anak wali itu. Ada juga tombol **Salin teks** untuk dikirim lewat kanal lain.
+- **Templat dapat diubah:** Pengaturan → Format & Pesan → *Templat pesan bukti bayar ke wali*. Placeholder: `{sapaan} {wali} {siswa} {kelas} {no} {tanggal} {pos} {total} {metode} {sisa} {madrasah}`. Kosongkan untuk memakai bawaan.
+- Wali **tanpa nomor** atau **donatur luar**: WhatsApp terbuka tanpa penerima, lalu Anda memilih sendiri. Kwitansi yang **dibatalkan atau dihapus tidak dapat dikirim**.
+- Pesan tidak pernah terkirim otomatis; selalu lewat tombol. WhatsApp hanya memastikan pesan **dibuka**, bukan terkirim.
+- Hanya frontend: cukup `git push`.
 
 ---
 ## Catatan keamanan
