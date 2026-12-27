@@ -53,7 +53,7 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | 1 | Buka alamat GitHub Pages | layar masuk tampil (dengan foto latar bila sudah diatur) |
 | 2 | Klik **Cek koneksi server** | hijau, "sinkron", waktu respons tertera |
 | 3 | Login Super Admin | Dashboard tampil dengan data yang sama seperti di Blogger |
-| 4 | Dialog **Tampilan** | tertulis `SADaM v2.11 · server v2.3` (versi tampilan boleh lebih baru dari server) |
+| 4 | Dialog **Tampilan** | tertulis `SADaM v2.12 · server v2.4` (versi tampilan boleh lebih baru dari server) |
 | 5 | Catat satu pembayaran uji → buka kwitansi | kwitansi tampil, nomor berurutan |
 | 6 | Cetak kwitansi | jendela cetak terbuka, tata letak sama |
 | 7 | Buka Laporan Bulanan | angka sama dengan di Blogger |
@@ -168,8 +168,24 @@ Peran **Admin** (tata usaha) mengelola data induk dan akun Wali Kelas, serta bol
 - Hanya frontend: cukup `git push`.
 
 ---
+## Bagian M — Pelacakan kirim dan foto nota (backend 2.4, frontend 2.12)
+**Urutan memperbarui:** cadangan → `Kode.gs` + **New version** (uji `?action=ping` harus **2.4**) → frontend `git push`. Pada pembukaan pertama, sheet baru **KirimTerakhir** dan **NotaPengeluaran** dibuat otomatis.
+
+**Pelacakan "terakhir diingatkan" dan "bukti terkirim"** (Super Admin dan Bendahara)
+- Dicatat di **server**, jadi semua perangkat dan petugas melihat hal yang sama. Dulu catatan di halaman Pengingat hanya tersimpan di browser tiap perangkat.
+- Yang dicatat saat tombol WhatsApp **ditekan**: waktu, siapa, dan berapa kali. WhatsApp hanya memastikan pesan **dibuka**, bukan benar-benar terkirim. Tekan ganda dalam 10 detik dihitung sekali.
+- Halaman **Pengingat**: tiap wali menampilkan "Terakhir: kemarin · Bendahara (2×)" atau "Belum pernah diingatkan"; tombol berubah menjadi **Ingatkan Lagi**; ada penyaring **Belum pernah diingatkan** dan **Belum / lebih dari 7 hari**. Kartu di **Tagihan** juga menampilkan "Terakhir diingatkan".
+- **Bukti bayar:** pratinjau kwitansi menampilkan "Bukti terakhir dikirim …" atau "Belum pernah dikirim"; ikon WhatsApp di **Riwayat** diberi tanda centang bila sudah dikirim.
+
+**Foto nota pengeluaran**
+- Formulir pengeluaran punya kolom **Foto nota (opsional)** (kamera atau galeri). Foto **dikecilkan otomatis** di HP lalu diunggah setelah Simpan. Maksimal **3 foto** per pengeluaran. Menambah atau menghapus foto bisa juga dari formulir **ubah** pengeluaran.
+- Tombol klip 📎 dengan jumlah foto muncul di daftar pengeluaran dan di Buku Kas Umum. Yang boleh **melihat**: Super Admin, Admin, Bendahara, Kepala. Yang boleh **menambah/menghapus**: Super Admin dan Bendahara. Menghapus foto perlu menekan tombol Hapus **dua kali**.
+- Berkas disimpan **privat** di Drive (`SADaM_Madrasah/Nota`), tidak memiliki tautan berbagi, dan hanya dapat dibaca lewat aplikasi. Foto yang dihapus dipindah ke tempat sampah Drive (dapat dipulihkan 30 hari).
+- **Perhatikan:** foto nota adalah berkas Drive terpisah, **tidak ikut** dalam salinan cadangan Spreadsheet. Perkiraan pemakaian ruang Drive: ±250 KB per foto.
+
+---
 ## Catatan keamanan
 - Repositori GitHub gratis harus **publik**, tetapi **tidak berisi kredensial**: hanya kode tampilan dan alamat API.
 - Alamat API bukan rahasia. Keamanan data dijaga oleh **login berperan di server**: setiap aksi diperiksa ulang, bukan hanya di tampilan.
-- Server hanya membuka **51 fungsi** yang dipakai tampilan; fungsi setup, reset admin, pemicu cadangan, dan fungsi privat hanya dapat dijalankan dari editor.
+- Server hanya membuka **55 fungsi** yang dipakai tampilan; fungsi setup, reset admin, pemicu cadangan, dan fungsi privat hanya dapat dijalankan dari editor.
 - Jangan pernah menaruh berkas data, cadangan, atau Spreadsheet di repositori.
