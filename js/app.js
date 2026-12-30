@@ -20,7 +20,7 @@ const bulanLbl = ym => { const t = ym.split('-'); return BLN[Number(t[1]) - 1] +
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 /** id acak (kepala acak, ekor waktu): aman dari tabrakan walau data dibuat berurutan dengan cepat */
 /** Versi berkas tampilan (JavaScript.html). Harus sama dengan APP_VERSI di Kode.gs. */
-const APP_VERSI = '2.12';   // versi tampilan (frontend)
+const APP_VERSI = '2.13';   // versi tampilan (frontend)
 const API_MIN = '2.4';     // versi backend (Kode.gs) minimum yang dibutuhkan frontend ini
 const uuid = () => 'x' + (Math.random().toString(36) + '00000000').slice(2, 10) + Date.now().toString(36).slice(-4);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -834,6 +834,18 @@ function notaHapus(id, idp) {
   if (NOTA_KONF !== id) { NOTA_KONF = id; toast('Tekan Hapus sekali lagi untuk menghapus foto ini.'); return; } NOTA_KONF = '';
   api('hapusNota', id).then(r => { if (!r.success) return toast(r.message, 'err'); S.live.nota[idp] = (S.live.nota[idp] || []).filter(x => x !== id); if (!S.live.nota[idp].length) delete S.live.nota[idp]; persist(); toast(r.message); closeModal(); if (notaIds(idp).length) notaLihat(idp); if (S.page === 'pengeluaran' && RENDER.pengeluaran.upd) RENDER.pengeluaran.upd(); }).catch(e => toast(e.message, 'err'));
 }
+/** hasil simpanPdf: PDF kini PRIVAT di Drive (tanpa tautan berbagi) dan dikirim kembali ke aplikasi untuk diunduh langsung. Server lama (masih mengirim tautan publik) tetap didukung. */
+function pdfHasil(r) {
+  if (!r || !r.success) return toast((r && r.message) || 'Gagal menyimpan PDF.', 'err');
+  if (r.data.dataUrl) {
+    const m = /^data:application\/pdf;base64,(.+)$/.exec(r.data.dataUrl); if (!m) return toast('PDF tersimpan di Drive (privat), tetapi tidak dapat dibuka dari aplikasi.', 'err');
+    const bin = atob(m[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' })), nm = r.data.nama || 'dokumen.pdf';
+    try { const a = document.createElement('a'); a.href = url; a.download = nm; document.body.appendChild(a); a.click(); document.body.removeChild(a); } catch (e) { }
+    return toast('PDF tersimpan (privat di Drive) dan diunduh. <a href="' + url + '" target="_blank" rel="noopener" download="' + esc(nm) + '" style="color:#66ff8e">Buka lagi</a>');
+  }
+  toast('PDF tersimpan. <a href="' + r.data.url + '" target="_blank" rel="noopener" style="color:#66ff8e">Buka di Drive</a>');
+}
 /** Pesan bukti bayar untuk wali. HANYA tanggal transaksi (tanpa jam: input dapat dilakukan di waktu lain dari pembayarannya).
  *  Templat dapat diubah di Pengaturan → Format & Pesan (templateBukti); {sisa} terisi hanya bila kotak "Sertakan sisa tunggakan" dicentang. */
 const DEF_TPL_BUKTI = "Assalamu'alaikum Wr. Wb.\n{sapaan}\nAlhamdulillah, pembayaran administrasi madrasah telah kami terima:\n• No. Kwitansi: {no}\n• Tanggal: {tanggal}\n• Pos: {pos}\n• Total: {total} ({metode}){sisa}\n\nTerima kasih atas partisipasi dan amanah Bapak/Ibu.\nWassalamu'alaikum Wr. Wb.\nBendahara {madrasah}";
@@ -879,7 +891,7 @@ function doKoreksi(no) {
 function cetakKwitansi(no) { if (!can.cetak()) return toast('Peran Anda hanya dapat melihat kwitansi.', 'err'); const g = groupKwitansi().find(x => x.no === no); if (g) printHTML(kwitansiHTML(g)); }
 function pdfKwitansi(no) { if (!can.cetak()) return toast('Peran Anda hanya dapat melihat kwitansi.', 'err');
   const g = groupKwitansi().find(x => x.no === no); if (!g) return;
-  toast('Membuat PDF…'); api('simpanPdf', PDF_CSS + '<div style="font-family:Times New Roman,serif;font-size:13px">' + kwitansiHTML(g) + '</div>', no.replace(/\//g, '-')).then(r => r.success ? toast('PDF tersimpan. <a href="' + r.data.url + '" target="_blank" rel="noopener" style="color:#66ff8e">Buka di Drive</a>') : toast(r.message, 'err')).catch(e => toast(e.message, 'err'));
+  toast('Membuat PDF…'); api('simpanPdf', PDF_CSS + '<div style="font-family:Times New Roman,serif;font-size:13px">' + kwitansiHTML(g) + '</div>', no.replace(/\//g, '-')).then(pdfHasil).catch(e => toast(e.message, 'err'));
 }
 function batalDialog(no) {
   openModal('Batalkan Kwitansi ' + no, '<p class="muted">Pembatalan hanya oleh Super Admin dan tercatat di Log Audit. Pembayaran yang dibatalkan tidak dihitung lagi di rekap dan laporan.</p><label class="l" for="alasan">Alasan pembatalan (wajib)</label><textarea class="in" id="alasan" placeholder="Contoh: salah input item tagihan"></textarea><div class="errmsg hide" id="alErr">Alasan minimal 5 karakter.</div>',
@@ -1469,7 +1481,7 @@ function bkHTML() {
     '<p><b>D. PEMASUKAN PER POS</b></p><table><thead>' + th([['No'], ['Pos'], ['Jumlah (Rp)', 1]]) + '</thead><tbody>' + kv(b.perPos) + '</tbody></table>' + tbNote() + ttd;
 }
 function bkCetak() { if (bkWali()) return bkTolak(); printHTML(bkHTML()); }
-function bkPdf() { if (bkWali()) return bkTolak(); toast('Membuat PDF…'); api('simpanPdf', PDF_CSS + '<div style="font-family:Times New Roman,serif;font-size:13px">' + bkHTML() + '</div>', 'BKU-' + (BK.tab === 'harian' ? BK.tgl : S.bulan)).then(r => r.success ? toast('PDF tersimpan. <a href="' + r.data.url + '" target="_blank" rel="noopener" style="color:#66ff8e">Buka di Drive</a>') : toast(r.message, 'err')).catch(e => toast(e.message, 'err')); }
+function bkPdf() { if (bkWali()) return bkTolak(); toast('Membuat PDF…'); api('simpanPdf', PDF_CSS + '<div style="font-family:Times New Roman,serif;font-size:13px">' + bkHTML() + '</div>', 'BKU-' + (BK.tab === 'harian' ? BK.tgl : S.bulan)).then(pdfHasil).catch(e => toast(e.message, 'err')); }
 function bkWaTeks() {
   const c = S.cfg, L = [], nm = c.namaMadrasah || 'Madrasah';
   const dftr = (o) => Object.keys(o).sort((a, b) => o[b] - o[a]).map(k => '• ' + k + ': ' + rp(o[k]));
@@ -1508,8 +1520,8 @@ RENDER.laporan = function () {
 };
 RENDER.laporan.upd = function () { if (LP.tab === 'bulan') { if ($('tbBox')) $('tbBox').innerHTML = tbPanel(); if ($('lapBox')) $('lapBox').innerHTML = laporanHTML(); } else if ($('lapKfBox')) $('lapKfBox').innerHTML = kfLaporanHTML(LP.ta); };
 const lapCetak = () => printHTML(LP.tab === 'bulan' ? laporanHTML() : kfLaporanHTML(LP.ta), 'rpt');
-function lapPdf() { if (LP.tab === 'bulan') return pdfLaporan(); toast('Membuat PDF…'); api('simpanPdf', PDF_CSS + '<div style="font-family:Times New Roman,serif;font-size:13px">' + kfLaporanHTML(LP.ta) + '</div>', 'Penerima-Keringanan-' + LP.ta.replace('/', '-')).then(r => r.success ? toast('PDF tersimpan. <a href="' + r.data.url + '" target="_blank" rel="noopener" style="color:#66ff8e">Buka di Drive</a>') : toast(r.message, 'err')).catch(e => toast(e.message, 'err')); }
-function pdfLaporan() { toast('Membuat PDF…'); api('simpanPdf', PDF_CSS + '<div style="font-family:Times New Roman,serif;font-size:13px">' + laporanHTML() + '</div>', 'Laporan-' + S.bulan).then(r => r.success ? toast('PDF tersimpan. <a href="' + r.data.url + '" target="_blank" rel="noopener" style="color:#66ff8e">Buka di Drive</a>') : toast(r.message, 'err')).catch(e => toast(e.message, 'err')); }
+function lapPdf() { if (LP.tab === 'bulan') return pdfLaporan(); toast('Membuat PDF…'); api('simpanPdf', PDF_CSS + '<div style="font-family:Times New Roman,serif;font-size:13px">' + kfLaporanHTML(LP.ta) + '</div>', 'Penerima-Keringanan-' + LP.ta.replace('/', '-')).then(pdfHasil).catch(e => toast(e.message, 'err')); }
+function pdfLaporan() { toast('Membuat PDF…'); api('simpanPdf', PDF_CSS + '<div style="font-family:Times New Roman,serif;font-size:13px">' + laporanHTML() + '</div>', 'Laporan-' + S.bulan).then(pdfHasil).catch(e => toast(e.message, 'err')); }
 
 /* ============================================================
  * DATA MASTER (F2) — CRUD optimistik

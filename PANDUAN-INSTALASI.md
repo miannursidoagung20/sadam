@@ -53,7 +53,7 @@ Prasyarat: proyek Apps Script SADaM yang sekarang (yang terhubung ke Spreadsheet
 | 1 | Buka alamat GitHub Pages | layar masuk tampil (dengan foto latar bila sudah diatur) |
 | 2 | Klik **Cek koneksi server** | hijau, "sinkron", waktu respons tertera |
 | 3 | Login Super Admin | Dashboard tampil dengan data yang sama seperti di Blogger |
-| 4 | Dialog **Tampilan** | tertulis `SADaM v2.12 · server v2.4` (versi tampilan boleh lebih baru dari server) |
+| 4 | Dialog **Tampilan** | tertulis `SADaM v2.13 · server v2.5` (versi tampilan boleh lebih baru dari server) |
 | 5 | Catat satu pembayaran uji → buka kwitansi | kwitansi tampil, nomor berurutan |
 | 6 | Cetak kwitansi | jendela cetak terbuka, tata letak sama |
 | 7 | Buka Laporan Bulanan | angka sama dengan di Blogger |
@@ -182,6 +182,19 @@ Peran **Admin** (tata usaha) mengelola data induk dan akun Wali Kelas, serta bol
 - Tombol klip 📎 dengan jumlah foto muncul di daftar pengeluaran dan di Buku Kas Umum. Yang boleh **melihat**: Super Admin, Admin, Bendahara, Kepala. Yang boleh **menambah/menghapus**: Super Admin dan Bendahara. Menghapus foto perlu menekan tombol Hapus **dua kali**.
 - Berkas disimpan **privat** di Drive (`SADaM_Madrasah/Nota`), tidak memiliki tautan berbagi, dan hanya dapat dibaca lewat aplikasi. Foto yang dihapus dipindah ke tempat sampah Drive (dapat dipulihkan 30 hari).
 - **Perhatikan:** foto nota adalah berkas Drive terpisah, **tidak ikut** dalam salinan cadangan Spreadsheet. Perkiraan pemakaian ruang Drive: ±250 KB per foto.
+
+---
+## Bagian N — PDF privat (backend 2.5, frontend 2.13)
+**Mengapa:** sebelumnya setiap PDF yang disimpan (kwitansi, Laporan Bulanan, Buku Kas Umum) diberi izin **"siapa pun yang memegang tautan dapat membuka"**. PDF itu memuat nama siswa dan nominal, jadi tautan yang diteruskan (misalnya ke grup WhatsApp) dapat dibuka siapa saja. Di Drive berkas seperti itu ditandai ikon dua orang.
+
+**Sekarang:**
+- PDF baru disimpan **privat** di Drive (`SADaM_Madrasah/PDF`), tanpa tautan berbagi, dan **langsung terunduh** di perangkat saat Anda menekan Simpan PDF. Tidak ada lagi tautan "Buka di Drive".
+- Untuk mengirim PDF ke wali: kirim **berkasnya** dari folder Unduhan perangkat (lampirkan di WhatsApp), bukan tautan.
+- Foto latar login tetap publik karena memang ditampilkan di layar masuk.
+
+**Satu kali, untuk PDF lama:** buka proyek Apps Script → pilih fungsi **`cabutBerbagiPdf`** di bilah atas → **Run** → baca **Log eksekusi**, harus muncul "N berkas PDF kini privat". Setelah itu **tautan PDF lama yang pernah dikirim tidak dapat dibuka lagi** oleh siapa pun selain pemilik Drive.
+
+**Urutan memperbarui:** cadangan → `Kode.gs` + **New version** (`?action=ping` harus **2.5**) → frontend `git push` → jalankan `cabutBerbagiPdf` sekali.
 
 ---
 ## Catatan keamanan
